@@ -14,8 +14,9 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 - O painel confirma que `ic-chat` publica automaticamente a branch de produção configurada no Pages, com `npm run build:web` e saída `apps/desktop/out/web`.
 - O deployment de produção atual é o commit `b32088a` (`fix: enable web Evolution QR and enforce plans`), publicado com sucesso.
 - `https://www.icchat.com.br` abre a landing page publicada e responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
-- `https://www.icchat.com.br` responde `200`; `https://icchat.com.br` ainda responde `402` e aponta para o endereço antigo de hospedagem.
-- A zona Cloudflare está preparada, incluindo os registros usados pela KingHost, mas a transferência dos nameservers falhou no painel da registradora. A delegação pública continua nos servidores da KingHost, então o domínio raiz ainda não pode ser associado ao Pages.
+- `https://www.icchat.com.br` responde `200` pelo Cloudflare Pages (`ic-chat.pages.dev`).
+- `https://icchat.com.br` responde `404`. Na zona DNS da KingHost, o registro A de `@` ainda está em `216.198.79.1`, um apontamento legado; ele não faz parte da publicação atual no Pages.
+- Os nameservers seguem na KingHost, conforme solicitado. O domínio raiz não está associado ao Pages: a documentação do Cloudflare Pages exige nameservers Cloudflare para domínio apex. Não substitua o registro `@` por CNAME, pois isso não é suportado pelo Pages com DNS externo e conflita com registros MX/TXT do domínio.
 
 ## Supabase
 
@@ -69,7 +70,7 @@ O projeto existente já está conectado ao GitHub e com implantação automátic
 2. O painel atual tem `NODE_VERSION=22` e `ELECTRON_SKIP_BINARY_DOWNLOAD=1`. Não coloque `.env.local`, service role keys ou segredos OAuth no GitHub. A chave publishable pode ser usada no frontend e deve continuar protegida pelas políticas RLS do banco.
 3. Um push para a branch de produção inicia a publicação. Acompanhe **Deployments** e só considere a atualização concluída quando o deployment estiver Ready e `https://www.icchat.com.br` abrir a aplicação atualizada.
 
-O domínio raiz `icchat.com.br` ainda aponta para o endereço antigo de hospedagem. A associação ao Pages depende da atualização dos nameservers na registradora e da propagação da delegação. Não considere esse erro resolvido apenas porque `www` está publicado.
+O domínio raiz `icchat.com.br` ainda não está conectado ao Pages. O `www` está publicado e usa o CNAME `ic-chat.pages.dev` na KingHost. Para abrir o domínio raiz sem VPS, configure um serviço de redirecionamento da KingHost para `https://www.icchat.com.br` ou delegue os nameservers à Cloudflare. O plano atual de registro de domínio não inclui o serviço de redirecionamento.
 
 ## Verificação após publicar
 
