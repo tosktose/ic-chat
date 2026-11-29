@@ -27,5 +27,3 @@
 /admin/* /app 200
 /assinar /app 200
 /assinar/* /app 200
-# O domínio sem www vai para o www (como na Vercel)
-https://icchat.com.br/* https://www.icchat.com.br/:splat 301
