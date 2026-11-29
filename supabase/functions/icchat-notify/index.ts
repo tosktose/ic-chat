@@ -128,20 +128,24 @@ async function evolutionAdmin(cfg: Record<string, string>, action: string): Prom
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await fetch(`${base}${path}`, {
       method,
+      signal: AbortSignal.timeout(10000),
       headers: { apikey: cfg.evolution_api_key, 'content-type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined
     })
+    if (res.status === 401 || res.status === 403) throw new Error('evolution_credencial_recusada')
     const data = await res.json().catch(() => ({}))
     return { ok: res.ok, status: res.status, data: data as Record<string, any> }
   }
   const state = async () => {
     const r = await call('GET', `/instance/connectionState/${name}`)
     if (r.status === 404) return 'nao_existe'
+    if (!r.ok) throw new Error('evolution_indisponivel')
     return String(r.data?.instance?.state ?? r.data?.state ?? 'desconhecido')
   }
 
   if (action === 'evo_logout') {
-    await call('DELETE', `/instance/logout/${name}`)
+    const logout = await call('DELETE', `/instance/logout/${name}`)
+    if (!logout.ok && logout.status !== 404) throw new Error('evolution_indisponivel')
     return { state: await state() }
   }
   let st = await state()
@@ -151,7 +155,7 @@ async function evolutionAdmin(cfg: Record<string, string>, action: string): Prom
   if (st === 'nao_existe') {
     const created = await call('POST', '/instance/create', { instanceName: cfg.evolution_instance, integration: 'WHATSAPP-BAILEYS', qrcode: true })
     if (!created.ok) {
-      console.error('Evolution não criou a instância:', created.status, JSON.stringify(created.data).slice(0, 200))
+      console.error('Evolution não criou a instância:', created.status)
       return { state: st, error: 'nao_criou' }
     }
     const qr = created.data?.qrcode?.base64
@@ -159,7 +163,9 @@ async function evolutionAdmin(cfg: Record<string, string>, action: string): Prom
     st = await state()
   }
   const conn = await call('GET', `/instance/connect/${name}`)
-  return { state: st, qr: conn.data?.base64 ?? null, pairingCode: conn.data?.pairingCode ?? null }
+  if (!conn.ok) throw new Error('evolution_indisponivel')
+  const qr = conn.data?.base64 ?? conn.data?.qrcode?.base64 ?? null
+  return { state: qr ? 'connecting' : st, qr, pairingCode: conn.data?.pairingCode ?? null }
 }
 
 Deno.serve(async (req) => {
@@ -220,7 +226,16 @@ Deno.serve(async (req) => {
     const { data: isAdmin } = await supa.rpc('is_platform_admin')
     if (isAdmin !== true) return json({ error: 'forbidden' }, 403)
     if (!cfg.evolution_url || !cfg.evolution_api_key || !cfg.evolution_instance) return json({ error: 'evolution_incompleta' }, 400)
-    return json(await evolutionAdmin(cfg, action))
+    try {
+      const endpoint = new URL(cfg.evolution_url)
+      if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return json({ error: 'url_evolution_invalida' }, 400)
+      return json(await evolutionAdmin(cfg, action))
+    } catch (error) {
+      const code = error instanceof Error && error.message === 'evolution_credencial_recusada'
+        ? 'evolution_credencial_recusada' : 'evolution_indisponivel'
+      console.error('Evolution avisos:', action, code)
+      return json({ error: code }, 502)
+    }
   }
 
   return json({ error: 'acao_invalida' }, 400)

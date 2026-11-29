@@ -43,14 +43,15 @@ const write = () => { try { localStorage.setItem(DONE_KEY, '1') } catch { /* sem
  * e mostra a explicação da tela em que o cliente está.
  */
 export function GuideBot() {
-  const { role } = useAppState()
+  const { role, license } = useAppState()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [invite, setInvite] = useState(false)
   const [i, setI] = useState(0)
 
-  const steps = STEPS.filter((step) => canAccess(role, step.path))
+  const steps = STEPS.filter((step) => canAccess(role, step.path) &&
+    (step.path !== '/ia' || license.plan !== 'Start' || license.state === 'teste'))
   const here = steps.findIndex((step) => pathname === step.path)
 
   useEffect(() => {

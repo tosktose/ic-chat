@@ -165,6 +165,15 @@ export async function listMembers(): Promise<AdminMember[]> {
   return ((data ?? []) as AdminMember[]).filter((m) => !hidden.has(String(m.tenant_id)))
 }
 
+export async function adminPaymentTotals() {
+  const { data, error } = await db().rpc('admin_payment_totals')
+  if (error) throw error
+  if (typeof data?.received !== 'number' || typeof data?.approved !== 'number' || typeof data?.pending !== 'number') {
+    throw new Error('Totais de pagamentos indisponíveis.')
+  }
+  return { received: Number(data.received), approved: Number(data.approved), pending: Number(data.pending) }
+}
+
 export async function setAffiliate(userId: string, enabled: boolean, commissionRate = 10): Promise<void> {
   const { error } = await db().rpc('admin_set_affiliate', {
     p_user_id: userId,
@@ -446,6 +455,18 @@ export interface NoticeWaState { state: string; qr?: string | null; pairingCode?
 export async function noticeWhatsApp(action: 'status' | 'connect' | 'logout'): Promise<NoticeWaState> {
   if (!supabase) throw new Error('Supabase não configurado.')
   const { data, error } = await supabase.functions.invoke('icchat-notify', { body: { action: `evo_${action}` } })
-  if (error) throw error
+  if (error) {
+    const context = (error as { context?: Response }).context
+    const body = await context?.clone().json().catch(() => null)
+    const messages: Record<string, string> = {
+      forbidden: 'Somente o Super Admin pode gerenciar o WhatsApp dos avisos.',
+      evolution_incompleta: 'Preencha o endereço, a chave global e o nome da instância.',
+      url_evolution_invalida: 'Informe o endereço base HTTPS da Evolution API.',
+      evolution_credencial_recusada: 'A Evolution recusou a chave global. Confira a chave no servidor.',
+      evolution_indisponivel: 'A Evolution está indisponível. Confira o endereço e o estado do servidor.',
+      acao_invalida: 'A função de avisos está desatualizada.'
+    }
+    throw new Error(messages[String(body?.error ?? '')] ?? 'Não foi possível consultar o serviço de avisos.')
+  }
   return data as NoticeWaState
 }

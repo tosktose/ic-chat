@@ -66,12 +66,13 @@ function ThemedToaster() {
 }
 /** Só renderiza a tela se o perfil logado tiver acesso; senão volta para a tela inicial do perfil. */
 function Guard({ children }: { children: ReactNode }) {
-  const { role } = useAppState()
+  const { role, license } = useAppState()
   const { pathname } = useLocation()
   const { session, loading } = useAuth()
   if (loading) return <PageLoading />
   if (!session) return <Navigate to="/login" replace state={{ from: pathname }} />
   if (!canAccess(role, pathname)) return <Navigate to={homeByRole[role]} replace />
+  if (pathname === '/ia' && license.plan === 'Start' && license.state !== 'teste') return <Navigate to="/assinar" replace />
   // Telas carregadas sob demanda (o app abre mais rápido)
   return (
     <ErrorBoundary resetKey={pathname}>

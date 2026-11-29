@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { isWebApp } from '@/lib/supabase'
-import { adminError, extendTenant, setTenantBlocked, setTenantHidden } from '@/lib/admin-api'
+import { adminError, adminPaymentTotals, extendTenant, noticeWhatsApp, setTenantBlocked, setTenantHidden } from '@/lib/admin-api'
 import { useNavigate } from 'react-router'
 import {
   Ban,
@@ -35,6 +35,29 @@ import { useNotifications } from '@/lib/notifications'
 import type { LicenseKey, Plan } from '@/data/saas'
 
 type Filter = 'todos' | 'atencao' | 'teste' | 'ativos'
+
+function PlatformOverview() {
+  const [payments, setPayments] = useState<Awaited<ReturnType<typeof adminPaymentTotals>> | null>(null)
+  const [paymentError, setPaymentError] = useState(false)
+  const [integration, setIntegration] = useState('Verificando…')
+
+  useEffect(() => {
+    let active = true
+    void adminPaymentTotals().then((value) => { if (active) setPayments(value) }).catch(() => { if (active) setPaymentError(true) })
+    void noticeWhatsApp('status').then(({ state }) => {
+      if (active) setIntegration(state === 'open' ? 'Conectado' : 'Desconectado')
+    }).catch((error) => { if (active) setIntegration(adminError(error)) })
+    return () => { active = false }
+  }, [])
+
+  return (
+    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <Stat icon={<CircleDollarSign />} label="Recebido neste mês" value={payments ? brl.format(payments.received) : '—'} sub={paymentError ? 'Mercado Pago indisponível' : payments ? `${payments.approved} pagamentos aprovados` : 'Consultando pagamentos'} />
+      <Stat icon={<TimerReset />} label="Pagamentos pendentes" value={payments ? String(payments.pending) : '—'} sub="Mercado Pago" />
+      <Stat icon={<Laptop />} label="WhatsApp dos avisos" value={integration === 'Conectado' ? 'Conectado' : '—'} sub={integration === 'Conectado' ? 'Evolution API' : integration} />
+    </div>
+  )
+}
 
 export function AdminPage() {
   const { tenants, users: tenantUsers } = useSaas()
@@ -77,6 +100,7 @@ export function AdminPage() {
         <Stat icon={<TimerReset />} label="Precisam de atenção" value={String(attention)} sub="vencendo, carência ou restrito" alert />
       </div>
 
+      {isWebApp && <PlatformOverview />}
       <Card className="mt-4 overflow-hidden">
         <div className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
           <Segmented

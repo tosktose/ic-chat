@@ -37,6 +37,8 @@ Deno.serve(async (req) => {
 
   if (action === 'pull') {
     const after = Number.isSafeInteger(body.after) && Number(body.after) >= 0 ? Number(body.after) : 0
+    // Analistas recebem as conversas do CRM pelas políticas de fila e responsável.
+    if (member.role === 'agent') return json({ messages: [], cursor: after })
     const { data: events, error } = await admin.from('whatsapp_events').select('id, payload').eq('tenant_id', member.tenant_id).not('crm_saved_at', 'is', null).gt('id', after).order('id').limit(100)
     if (error) return json({ error: 'mensagens_indisponiveis' }, 503)
     const rows = events ?? []
