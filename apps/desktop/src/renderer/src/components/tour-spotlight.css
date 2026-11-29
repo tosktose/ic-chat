@@ -1,3 +1,7 @@
+[data-tour-focus] {
+  scale: 1.04;
+}
+
 .tour-spotlight {
   position: fixed;
   z-index: 45;
@@ -13,5 +17,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-tour-focus] { scale: none; }
   .tour-spotlight { animation: none; }
 }

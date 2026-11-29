@@ -12,7 +12,9 @@ export function TourSpotlight({ target }: { target: string }) {
     const measure = () => {
       const next = document.querySelector(target)
       if (next !== element) {
+        element?.removeAttribute('data-tour-focus')
         element = next
+        if (!element?.hasAttribute('data-guide-workspace')) element?.setAttribute('data-tour-focus', '')
         const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         element?.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'center', inline: 'nearest' })
       }
@@ -32,6 +34,7 @@ export function TourSpotlight({ target }: { target: string }) {
     return () => {
       observer.disconnect()
       cancelAnimationFrame(frame)
+      element?.removeAttribute('data-tour-focus')
       window.removeEventListener('scroll', schedule, true)
       window.removeEventListener('resize', schedule)
     }
