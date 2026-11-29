@@ -16,6 +16,7 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 - O deployment de produção atual é o commit `eaff54f`; as alterações preparadas ainda não foram publicadas.
 - `https://www.icchat.com.br` responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
 - `https://icchat.com.br` responde `402 DEPLOYMENT_DISABLED` pela Vercel. O domínio raiz precisa voltar a redirecionar para `www` ou ser direcionado ao Pages.
+- Os nameservers atuais são `dns1.kinghost.com.br` e `dns2.kinghost.com.br`; o assistente do Cloudflare exige transferir o DNS para a Cloudflare antes de anexar o domínio raiz ao Pages. Preserve/recrie os registros existentes (especialmente e-mail) antes de qualquer troca de nameservers.
 
 ## Supabase
 
@@ -29,7 +30,7 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 
 ### WhatsApp pela Evolution API na web
 
-Para habilitar o QR Code no navegador, aplique as migrations pendentes e publique as funções. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. Os arquivos das migrations do WhatsApp, sincronização, IA e equipe usam as versões já registradas no banco de produção.
+Em produção, as migrations de WhatsApp, sincronização, IA e equipe já estão aplicadas. As funções `whatsapp-evolution` (v3), `whatsapp-evolution-hook` (v6) e `team-invite` (v2) estão ativas. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. Para preparar outro ambiente, use:
 
 ```powershell
 supabase db push
