@@ -88,7 +88,7 @@ export function AppShell() {
 /* ------------------------------------------------------------------ */
 /** Menu do perfil com o contador real de mensagens não lidas no Atendimento */
 function useNav(role: Role) {
-  const { me } = useAppState()
+  const { me, license } = useAppState()
   const { session } = useAuth()
   const { conversations } = useData()
   const [affiliate, setAffiliate] = useState(false)
@@ -104,7 +104,9 @@ function useNav(role: Role) {
   const unread = conversations
     .filter((c) => c.status !== 'resolvida' && (role !== 'analista' || !c.assignee || c.assignee === me.id))
     .reduce((sum, c) => sum + (c.unread || 0), 0)
-  return navFor(role, affiliate).map((i) => (i.to === '/inbox' ? { ...i, badge: unread } : i))
+  return navFor(role, affiliate)
+    .filter((item) => item.to !== '/ia' || license.plan !== 'Start' || license.state === 'teste')
+    .map((item) => item.to === '/inbox' ? { ...item, badge: unread } : item)
 }
 
 function Sidebar() {
