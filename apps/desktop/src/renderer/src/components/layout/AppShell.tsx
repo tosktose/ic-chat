@@ -34,7 +34,6 @@ import { useTheme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 import { useCompany } from '@/lib/company'
 import { CompanyLogo } from '@/pages/settings/CompanyTab'
-import { company } from '@/data/mock'
 import { useAuth } from '@/lib/auth'
 
 const platform = window.icchat?.platform
@@ -68,7 +67,7 @@ export function AppShell() {
         <TopBar />
         <LicenseBanner />
         <WhatsAppDownBanner />
-        <main className="relative min-h-0 flex-1 overflow-hidden">
+        <main data-guide-workspace className="relative min-h-0 flex-1 overflow-hidden">
           <Outlet />
         </main>
         <BottomNav />
@@ -213,7 +212,7 @@ function SideLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
 }
 
 function CompanyCard({ collapsed }: { collapsed: boolean }) {
-  const { role } = useAppState()
+  const { role, license } = useAppState()
   const { info } = useCompany()
   const owner = role === 'superadmin'
   return (
@@ -226,7 +225,7 @@ function CompanyCard({ collapsed }: { collapsed: boolean }) {
       {!collapsed && (
         <div className="hidden min-w-0 flex-1 xl:block">
           <p className="truncate text-[13px] font-semibold">{owner ? 'itaCondo' : info.name}</p>
-          <p className="truncate text-[11.5px] text-muted">{owner ? 'Dono do sistema' : `Plano ${company.plan}`}</p>
+          <p className="truncate text-[11.5px] text-muted">{owner ? 'Dono do sistema' : license.lastCheck ? `Plano ${license.plan}` : 'Plano da empresa'}</p>
         </div>
       )}
     </div>

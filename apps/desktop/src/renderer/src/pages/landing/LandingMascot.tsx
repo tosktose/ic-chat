@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { TourSpotlight } from '@/components/TourSpotlight'
 import mascotSprites from '@/assets/icchat-mascot.webp'
 import { HOME_FAQ, type FaqItem } from '@/seo/pages'
 import './landing-mascot.css'
@@ -16,7 +17,7 @@ type View = { kind: 'home' } | { kind: 'answer'; faq: FaqItem } | { kind: 'tour'
 const action = 'flex min-h-11 w-full items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-left text-sm font-medium text-slate-800 hover:border-sky-300 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-600'
 const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600'
 
-function Mascot({ waving = false }: { waving?: boolean }) {
+export function IcChatMascot({ waving = false }: { waving?: boolean }) {
   return <span aria-hidden="true" className={`landing-mascot-sprite ${waving ? 'landing-mascot-wave' : 'landing-mascot-idle'}`} style={{ backgroundImage: `url(${mascotSprites})` }} />
 }
 
@@ -37,18 +38,17 @@ export function LandingMascot({ supportEmail }: { supportEmail?: string | null }
 
   function goToStep(index: number) {
     setView({ kind: 'tour', step: index })
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    document.getElementById(tour[index].id)?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' })
   }
 
   return (
     <div className="landing-mascot-dock fixed z-50 flex flex-col items-start gap-2.5 text-slate-900">
+      {step && <TourSpotlight key={step.id} target={`#${step.id} h2`} />}
       {view && (
         <section id="icchat-assistant" role="dialog" aria-labelledby="icchat-assistant-title"
           onKeyDown={(event) => { if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); close() } }}
           className="flex max-h-[calc(100dvh-7rem)] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_16px_50px_-12px_rgb(15_23_42/.28)]">
           <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 p-3">
-            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky-50"><Mascot key={step?.id ?? 'assistant'} waving /></div>
+            <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky-50"><IcChatMascot key={step?.id ?? 'assistant'} waving /></div>
             <h2 ref={heading} tabIndex={-1} id="icchat-assistant-title" className="min-w-0 flex-1 text-sm font-semibold outline-none">{step ? 'Tour do IC Chat' : 'Assistente do IC Chat'}</h2>
             <button type="button" aria-label="Fechar assistente" onClick={close} className="grid size-10 place-items-center rounded-lg text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-600"><X className="size-4" aria-hidden="true" /></button>
           </header>
@@ -89,7 +89,7 @@ export function LandingMascot({ supportEmail }: { supportEmail?: string | null }
       <button ref={launcher} type="button" aria-label={view ? 'Recolher assistente' : 'Abrir assistente do IC Chat'} aria-expanded={Boolean(view)} aria-controls={view ? 'icchat-assistant' : undefined}
         onClick={() => view ? close() : setView({ kind: 'home' })}
         className="landing-mascot-launcher grid size-16 place-items-center rounded-2xl border border-sky-200 bg-sky-50 shadow-[0_7px_20px_-7px_rgb(15_23_42/.36)] hover:border-sky-400 hover:bg-sky-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700">
-        <Mascot />
+        <IcChatMascot />
       </button>
     </div>
   )

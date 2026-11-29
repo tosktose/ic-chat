@@ -1,9 +1,11 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useAppState } from '@/lib/app-state'
 import { isWebApp } from '@/lib/supabase'
-import { cn } from '@/lib/utils'
+import { canAccess } from '@/components/layout/nav'
+import { TourSpotlight } from '@/components/TourSpotlight'
+import { IcChatMascot } from '@/pages/landing/LandingMascot'
 
 interface Step {
   path: string
@@ -15,7 +17,7 @@ interface Step {
 
 /** Passo a passo do cliente: o que é cada tela, por que ela existe e como começar. */
 const STEPS: Step[] = [
-  { path: '/dashboard', title: 'Painel', what: 'O resumo do dia: conversas abertas, agendamentos e o que precisa da sua atenção.', why: 'Para você abrir o sistema e saber na hora onde agir, sem procurar em cada tela.', how: 'Comece por aqui toda manhã. Clique nos números para ir direto ao assunto.' },
+  { path: '/dashboard', title: 'Painel', what: 'O resumo do dia com conversas abertas, agendamentos e o que precisa da sua atenção.', why: 'Para você abrir o sistema e saber na hora onde agir, sem procurar em cada tela.', how: 'Comece por aqui toda manhã. Clique nos números para ir direto ao assunto.' },
   { path: '/canais', title: 'Canais', what: 'Onde você conecta o WhatsApp da empresa.', why: 'Sem o número conectado não há conversa para atender nem para a IA responder.', how: 'Abra a tela, escolha WhatsApp e siga as instruções na tela para conectar o número.' },
   { path: '/inbox', title: 'Atendimento', what: 'Todas as conversas dos clientes em uma caixa de entrada única, para a equipe inteira.', why: 'Evita perder cliente: ninguém responde duas vezes e você vê quem está esperando.', how: 'Escolha uma conversa, responda e use "Transferir" para passar a um colega. A IA pode assumir por você.' },
   { path: '/ia', title: 'Assistente IA', what: 'O chatbot que responde sozinho, conhece seus serviços e preços e sugere horários.', why: 'Ajuda a responder mais rápido e passa para uma pessoa quando precisa. Na versão atual, as respostas automáticas funcionam enquanto o IC Chat está aberto.', how: 'Preencha o que sua empresa vende e os horários. Acompanhe o saldo de créditos nesta mesma tela.' },
@@ -36,23 +38,6 @@ const DONE_KEY ='icchat.guide.done'
 const read = () => { try { return localStorage.getItem(DONE_KEY) === '1' } catch { return false } }
 const write = () => { try { localStorage.setItem(DONE_KEY, '1') } catch { /* sem armazenamento */ } }
 
-function Robot({ small }: { small?: boolean }) {
-  return (
-    <svg viewBox="0 0 64 64" className={cn('shrink-0', small ? 'size-8' : 'size-14')} aria-hidden>
-      <line x1="32" y1="6" x2="32" y2="13" stroke="#1d4ed8" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="32" cy="5" r="3.5" fill="#34d399" />
-      <rect x="10" y="13" width="44" height="34" rx="12" fill="#2563eb" />
-      <rect x="15" y="19" width="34" height="22" rx="8" fill="#0f172a" />
-      <circle cx="25" cy="30" r="4" fill="#67e8f9" />
-      <circle cx="39" cy="30" r="4" fill="#67e8f9" />
-      <path d="M26 36 q6 4 12 0" stroke="#67e8f9" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-      <rect x="20" y="47" width="24" height="10" rx="5" fill="#1d4ed8" />
-      <rect x="5" y="25" width="5" height="12" rx="2.5" fill="#1d4ed8" />
-      <rect x="54" y="25" width="5" height="12" rx="2.5" fill="#1d4ed8" />
-    </svg>
-  )
-}
-
 /**
  * Robozinho que ensina o sistema. No primeiro acesso oferece o tour; depois fica no canto como botão "Guia"
  * e mostra a explicação da tela em que o cliente está.
@@ -65,7 +50,8 @@ export function GuideBot() {
   const [invite, setInvite] = useState(false)
   const [i, setI] = useState(0)
 
-  const here = useMemo(() => STEPS.findIndex((s) => pathname.startsWith(s.path)), [pathname])
+  const steps = STEPS.filter((step) => canAccess(role, step.path))
+  const here = steps.findIndex((step) => pathname === step.path)
 
   useEffect(() => {
     if (!isWebApp || role !== 'gerente' || read()) return
@@ -75,24 +61,31 @@ export function GuideBot() {
 
   // Botão "?" no cabeçalho de cada tela abre a explicação da tela atual
   useEffect(() => {
-    const onHelp = () => { setInvite(false); setI(here >= 0 ? here : 0); setOpen(true) }
+    const onHelp = () => { if (here < 0) return; setInvite(false); setI(here); setOpen(true) }
     window.addEventListener(GUIDE_EVENT, onHelp)
     return () => window.removeEventListener(GUIDE_EVENT, onHelp)
   }, [here])
 
-  if (!isWebApp || role === 'superadmin') return null
+  if (steps.length === 0) return null
 
-  const start = () => { setInvite(false); setI(0); setOpen(true); navigate(STEPS[0].path) }
+  const start = () => { setInvite(false); setI(0); setOpen(true); navigate(steps[0].path) }
   const finish = () => { write(); setInvite(false); setOpen(false) }
-  const go = (n: number) => { const c = Math.min(Math.max(n, 0), STEPS.length - 1); setI(c); navigate(STEPS[c].path) }
-  const step = open ? STEPS[i] : here >= 0 ? STEPS[here] : null
+  const go = (next: number) => {
+    const destination = steps[next]
+    if (!destination) return
+    setI(next)
+    navigate(destination.path === '/config' ? '/config?tab=empresa' : destination.path)
+  }
+  const step = open ? steps[i] : steps[here]
+  const highlight = pathname === '/config' ? '[data-guide-settings-tab][aria-current=true]' : pathname === '/inbox' ? '[data-guide-workspace]' : '[data-guide-page-heading]'
 
   return (
     <div className="pointer-events-none fixed right-3 bottom-20 z-[80] flex max-w-[calc(100vw-1.5rem)] flex-col items-end gap-2 md:right-5 md:bottom-5">
+      {open && step?.path === pathname && <TourSpotlight key={pathname} target={highlight} />}
       {(open || invite) && (
-        <div className="pointer-events-auto w-[22rem] max-w-full animate-slide-up rounded-2xl border border-border bg-surface p-4 shadow-(--shadow-pop)" role="dialog" aria-label="Guia do IC Chat">
+        <div className="pointer-events-auto w-[22rem] max-w-full animate-slide-up rounded-2xl border border-border bg-surface p-4 shadow-(--shadow-pop)" role="dialog" aria-label="Guia do IC Chat" onKeyDown={(event) => { if (event.key === "Escape") finish() }}>
           <div className="flex items-start gap-3">
-            <Robot />
+            <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky-50"><IcChatMascot key={step?.path} waving /></span>
             <div className="min-w-0 flex-1">
               {invite && !open ? (
                 <>
@@ -122,10 +115,10 @@ export function GuideBot() {
           </div>
           {open && (
             <div className="mt-3 flex items-center gap-2">
-              <span className="text-[11.5px] text-subtle tabular-nums">{i + 1} de {STEPS.length}</span>
+              <span className="text-[11.5px] text-subtle tabular-nums">{i + 1} de {steps.length}</span>
               <div className="ml-auto flex gap-1.5">
                 <button onClick={() => go(i - 1)} disabled={i === 0} aria-label="Passo anterior" className="grid size-9 place-items-center rounded-lg border border-border disabled:opacity-40"><ChevronLeft className="size-4" /></button>
-                {i < STEPS.length - 1 ? (
+                {i < steps.length - 1 ? (
                   <button onClick={() => go(i + 1)} className="flex h-9 items-center gap-1 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white hover:opacity-90">Próximo <ChevronRight className="size-4" /></button>
                 ) : (
                   <button onClick={finish} className="h-9 rounded-lg bg-primary px-4 text-[13px] font-semibold text-white hover:opacity-90">Concluir</button>
@@ -141,7 +134,7 @@ export function GuideBot() {
           className="pointer-events-auto flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-4 pl-1 text-[13px] font-semibold shadow-(--shadow-soft) transition hover:shadow-md"
           aria-label="Abrir o guia desta tela"
         >
-          <span className="grid size-9 place-items-center rounded-full bg-primary-soft"><Robot small /></span>
+          <span className="grid size-9 place-items-center rounded-full bg-primary-soft"><IcChatMascot /></span>
           Guia
         </button>
       )}

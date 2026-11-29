@@ -135,7 +135,6 @@ export function App() {
               <Route path="/cadastro" element={isWebApp ? <AuthPage mode="signup" /> : <LoginPage />} />
               {isWebApp && <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />}
               {isWebApp && <Route path="/redefinir-senha" element={<ResetPasswordPage />} />}
-              {isWebApp && <Route path="/download" element={<DownloadPage />} />}
               {isWebApp && KEYWORD_PAGES.map((p) => <Route key={p.path} path={p.path} element={<SeoLanding path={p.path} />} />)}
               <Route path="/privacidade" element={<LegalPage kind="privacidade" />} />
               <Route path="/termos" element={<LegalPage kind="termos" />} />

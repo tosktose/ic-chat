@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { adminError, listMembers, listPlans, listTenants, savePlanRow, setTenantBlocked, setTenantHidden, type AdminTenant } from '@/lib/admin-api'
-import { isSuperAdmin, useAuth } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { isWebApp, supabase } from '@/lib/supabase'
 import {
   licenseKeys as keyList,
@@ -110,12 +110,12 @@ const statusFromSubscription = (s: AdminTenant['subscription']): { status: Tenan
 export function SaasProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0)
   const bump = () => setVersion((v) => v + 1)
-  const { session } = useAuth()
+  const { session, isPlatformAdmin } = useAuth()
   const [tick, setTick] = useState(0)
 
   // Super Admin: empresas, usuários e planos do banco real em web e desktop.
   useEffect(() => {
-    if (!useRemoteAdminData || !supabase || !isSuperAdmin(session)) return
+    if (!useRemoteAdminData || !supabase || !isPlatformAdmin) return
     let alive = true
     void Promise.all([listTenants(), listMembers(), listPlans()]).then(([rows, members, planRows]) => {
       if (!alive) return
@@ -141,7 +141,7 @@ export function SaasProvider({ children }: { children: ReactNode }) {
       bump()
     }).catch(() => { /* migrações ainda não executadas: a tela de licenças explica */ })
     return () => { alive = false }
-  }, [session, tick])
+  }, [session, isPlatformAdmin, tick])
 
   const value = useMemo<Ctx>(() => {
     const tenantById = (id: string) => tenantList.find((t) => t.id === id)

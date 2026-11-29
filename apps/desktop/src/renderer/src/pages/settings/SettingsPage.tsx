@@ -63,6 +63,8 @@ export function SettingsPage() {
           {TABS.map((t) => (
             <button
               key={t.id}
+              data-guide-settings-tab={t.id}
+              aria-current={tab === t.id}
               onClick={() => setTab(t.id)}
               className={cn(
                 'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] font-medium whitespace-nowrap',

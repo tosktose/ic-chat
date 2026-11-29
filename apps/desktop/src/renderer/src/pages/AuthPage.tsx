@@ -50,7 +50,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const google = async () => {
     setLoading(true)
     try {
-      const error = await signInWithGoogle(signup)
+      const error = await signInWithGoogle(signup, returnTo === '/download')
       if (error) throw error
     } catch (error) {
       toast.error('Não foi possível entrar com Google', { description: error instanceof Error ? error.message : 'Confira a configuração do provedor.' })
@@ -80,7 +80,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
               <div className="mt-5 rounded-xl border border-primary/30 bg-primary-soft p-3.5 text-sm">
                 <p className="text-foreground">Você já está conectado como <b className="break-all">{session.user.email}</b>.</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => navigate('/dashboard')}>Continuar com esta conta</Button>
+                  <Button size="sm" onClick={() => navigate(returnTo || '/dashboard')}>Continuar com esta conta</Button>
                   <Button size="sm" variant="outline" onClick={() => void signOut()}>Sair e usar outra</Button>
                 </div>
               </div>

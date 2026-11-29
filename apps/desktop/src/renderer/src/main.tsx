@@ -8,6 +8,12 @@ import { captureAffiliateCode } from './lib/affiliate'
 unlockAudio()
 captureAffiliateCode()
 
+if (import.meta.env.PROD && !window.icchat?.isDesktop && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('/sw.js').catch((error: unknown) => {
+    console.warn('Não foi possível iniciar o modo instalável do IC Chat.', error)
+  })
+}
+
 // Aplica o tema antes do primeiro desenho (evita "piscar" claro → escuro)
 try {
   const pref = localStorage.getItem('icchat.theme') ?? 'system'

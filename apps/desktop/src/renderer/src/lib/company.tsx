@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type SetStateAction } from 'react'
-import { isSuperAdmin, useAuth } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { isWebApp, supabase } from '@/lib/supabase'
 import type { Professional, Service } from '@/data/mock'
 import { DEFAULT_REMINDERS, type ReminderSettings } from '@/lib/reminders'
@@ -220,7 +220,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     dirtyVersion.current++
     setStore(next)
   }, [])
-  const { session } = useAuth()
+  const { session, isPlatformAdmin, loading: authLoading } = useAuth()
   const [tenantId, setTenantId] = useState<string>()
   const [hydrated, setHydrated] = useState(!isWebApp)
 
@@ -230,7 +230,8 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     let alive = true
     void (async () => {
       try {
-        if (isSuperAdmin(session)) { setHydrated(true); return }
+        if (authLoading) return
+        if (isPlatformAdmin) { setHydrated(true); return }
         const api = supabase.schema('ic_chat')
         const { data: member } = await api.from('tenant_members').select('tenant_id, tenants(name)').eq('user_id', session.user.id).maybeSingle()
         if (!alive) return
@@ -268,7 +269,7 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       }
     })()
     return () => { alive = false }
-  }, [session?.user.id])
+  }, [session?.user.id, authLoading, isPlatformAdmin])
 
   // Persiste as alterações da empresa para os dois clientes.
   useEffect(() => {

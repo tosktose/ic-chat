@@ -7,10 +7,12 @@ import { getSiteUrl } from './site-url'
 interface AuthContextValue {
   session: Session | null
   loading: boolean
+  isPlatformAdmin: boolean
+  tenantRole: string | null
   configured: boolean
   signIn: (email: string, password: string) => Promise<AuthError | null>
   signUp: (email: string, password: string, company: string) => Promise<{ error: AuthError | null; needsEmailConfirmation: boolean }>
-  signInWithGoogle: (signup?: boolean) => Promise<AuthError | null>
+  signInWithGoogle: (signup?: boolean, download?: boolean) => Promise<AuthError | null>
   signOut: () => Promise<void>
   /** Envia o e-mail de redefinição (o envio usa o SMTP/Resend configurado no Supabase) */
   requestPasswordReset: (email: string) => Promise<AuthError | null>
@@ -19,24 +21,26 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-/** O banco de usuários é compartilhado entre projetos; o dono do SaaS é identificado pelo e-mail
- *  (padrão ou lista em VITE_SUPERADMIN_EMAILS) ou por role "superadmin" nos metadados do Supabase.
- *  Isso só decide o que a interface mostra; o acesso aos dados continua protegido pelas regras do banco. */
-const SUPERADMIN_EMAILS = String(import.meta.env.VITE_SUPERADMIN_EMAILS ?? 'superadmin@itacondo.com.br')
-  .split(',')
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean)
-
-export function isSuperAdmin(session: Session | null): boolean {
-  if (!session?.user) return false
-  const email = session.user.email?.toLowerCase()
-  const role = String(session.user.app_metadata?.role ?? session.user.user_metadata?.role ?? '').toLowerCase().replace(/[^a-z]/g, '')
-  return role === 'superadmin' || (Boolean(email) && SUPERADMIN_EMAILS.includes(email!))
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(Boolean(supabase))
+  const [platformRole, setPlatformRole] = useState<{ userId: string; admin: boolean; tenantRole: string | null } | null>(null)
+  const userId = session?.user.id
+  const roleLoading = Boolean(userId && platformRole?.userId !== userId)
+  const isPlatformAdmin = Boolean(userId && platformRole?.userId === userId && platformRole.admin)
+
+  useEffect(() => {
+    if (!userId || !supabase) { setPlatformRole(null); return }
+    let current = true
+    const db = supabase.schema('ic_chat')
+    void Promise.all([
+      db.rpc('is_platform_admin'),
+      db.from('tenant_members').select('role').eq('user_id', userId).maybeSingle()
+    ]).then(([admin, member]) => {
+      if (current) setPlatformRole({ userId, admin: !admin.error && admin.data === true, tenantRole: member.error ? 'agent' : member.data?.role ?? null })
+    })
+    return () => { current = false }
+  }, [userId])
 
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
@@ -77,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => ({
     session,
-    loading,
+    loading: loading || roleLoading,
+    isPlatformAdmin,
+    tenantRole: platformRole?.userId === userId ? platformRole?.tenantRole ?? null : null,
     configured: Boolean(supabase),
     signIn: async (email, password) => {
       if (!supabase) return new Error('Supabase não configurado') as AuthError
@@ -96,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       return { error, needsEmailConfirmation: !error && !data.session }
     },
-    signInWithGoogle: async (signup = false) => {
+    signInWithGoogle: async (signup = false, download = false) => {
       if (!supabase) return new Error('Supabase não configurado') as AuthError
       if (signup) prepareAffiliateOAuthSignup()
       if (!isWebApp) {
@@ -110,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${getSiteUrl()}/dashboard`, queryParams: { access_type: 'offline', prompt: 'select_account' } }
+        options: { redirectTo: `${getSiteUrl()}${download ? '/download' : '/dashboard'}`, queryParams: { access_type: 'offline', prompt: 'select_account' } }
       })
       return error
     },
@@ -125,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.updateUser({ password })
       return error
     }
-  }), [session, loading])
+  }), [session, loading, roleLoading, isPlatformAdmin, platformRole, userId])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
