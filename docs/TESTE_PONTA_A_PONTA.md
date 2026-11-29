@@ -13,7 +13,7 @@ Bateria automática: `npm run test:e2e` (Playwright, contra o build de produçã
 | Aviso "Teste grátis" a cada login | 1 vez por dia por situação |
 | Kanban sem criar cartão manual / sem pausar IA | Botão "Novo cartão" e botão "IA ligada/pausada" em cada cartão |
 | LGPD: não existia exclusão | Perfil → Dados pessoais → "Privacidade e seus dados": apaga a empresa e todos os dados do IC Chat (digitar "excluir"). O login compartilhado não é apagado |
-| Console 403 | Provável: script do Vercel Analytics antes de ativar o Analytics no projeto da Vercel (Analytics → Enable). Não reproduzido |
+| Console 403 | Causa não confirmada. A integração de analytics de hospedagem foi removida; não reproduzido |
 
 ## App instalado (revisão do código; não foi rodado o instalador)
 - Ativação por chave: `LicenseGate` + `validate_license` (já existia). Confere ao abrir e a cada 12 h; tolera 7 dias offline.

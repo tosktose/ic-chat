@@ -98,7 +98,7 @@ function seoFiles(siteUrl: string): Plugin {
         const file = page.path === '/' ? 'index.html' : `${page.path.slice(1)}.html`
         writeFileSync(resolve(outDir, file), renderPage(shell, page, base))
       }
-      // 404 de verdade: a Vercel responde com status 404 e este arquivo para qualquer endereço que não exista
+      // Gera uma página 404 real para endereços que não existam.
       const notFound: SeoPage = { path: '/404', title: 'Página não encontrada | IC Chat', description: 'A página que você procura não existe ou foi movida.', index: false, changefreq: 'yearly', priority: '0', h1: 'Página não encontrada', lead: '', sections: [], faq: [] }
       writeFileSync(resolve(outDir, '404.html'), renderPage(shell, notFound, base, true))
       // Molde vazio das rotas do app (/dashboard, /admin...): sem o texto da home, para não aparecer nada antes do app carregar
@@ -115,8 +115,6 @@ export default defineConfig(({ mode }) => {
     envDir: resolve(__dirname),
     resolve: { alias: { '@': resolve(__dirname, 'src/renderer/src') } },
     plugins: [react(), tailwindcss(), seoFiles(siteUrl)],
-    // Vercel Analytics só existe na Vercel; em outro host (Cloudflare Pages) o script daria 404
-    define: { __ON_VERCEL__: JSON.stringify(Boolean(process.env.VERCEL)) },
     server: { port: 5173, strictPort: true },
     build: { outDir, emptyOutDir: true }
   }

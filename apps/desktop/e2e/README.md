@@ -1,10 +1,10 @@
 # Testes de ponta a ponta (e2e)
 
-Rodam o site/app web de verdade num navegador (Chrome) contra o **build de produção** — o mesmo que vai para a Vercel.
+Rodam o site/app web de verdade num navegador (Chrome) contra o **build de produção** publicado no Cloudflare Pages.
 
 ```bash
 npm run test:e2e                                  # builda, sobe o servidor local e roda tudo
-E2E_BASE_URL=https://ic-chat-desktop.vercel.app npm run test:e2e   # testa o site já publicado
+E2E_BASE_URL=https://www.icchat.com.br npm run test:e2e            # testa o site já publicado
 ```
 
 Relatório com prints e traces das falhas: `apps/desktop/e2e/report/index.html` (`npx playwright show-report e2e/report`).

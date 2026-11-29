@@ -5,19 +5,17 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 ## Estado deste projeto
 
 - Repositório: `tosktose/ic-chat`
-- Branch de produção: `codex/supabase-vercel-setup`
 - Projeto Cloudflare Pages: `ic-chat` (`tosktose/ic-chat`)
 - URL pretendida da aplicação: `https://www.icchat.com.br`
 - Schema próprio no Supabase: `ic_chat`
 
-### Situação observada em 28/11/2026 (horário de São Paulo)
+### Situação observada em 29/11/2026 (horário de São Paulo)
 
-- O painel confirma que `ic-chat` publica automaticamente a branch `codex/supabase-vercel-setup`, com `npm run build:web` e saída `apps/desktop/out/web`.
-- O deployment de produção atual é o commit `ccc629b` (`fix(web): remove unsupported apex redirect rule`), publicado com sucesso.
+- O painel confirma que `ic-chat` publica automaticamente a branch de produção configurada no Pages, com `npm run build:web` e saída `apps/desktop/out/web`.
+- O deployment de produção atual é o commit `b32088a` (`fix: enable web Evolution QR and enforce plans`), publicado com sucesso.
 - `https://www.icchat.com.br` abre a landing page publicada e responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
-- O log do deploy confirma 28 regras de redirecionamento e 4 regras de cabeçalho válidas, sem a regra absoluta inválida para o domínio raiz.
-- `https://icchat.com.br` responde `402 DEPLOYMENT_DISABLED` pela Vercel. O domínio raiz precisa voltar a redirecionar para `www` ou ser direcionado ao Pages.
-- Os nameservers atuais são `dns1.kinghost.com.br` e `dns2.kinghost.com.br`; o assistente do Cloudflare exige transferir o DNS para a Cloudflare antes de anexar o domínio raiz ao Pages. Preserve/recrie os registros existentes (especialmente e-mail) antes de qualquer troca de nameservers.
+- `https://www.icchat.com.br` responde `200`; `https://icchat.com.br` ainda responde `402` e aponta para o endereço antigo de hospedagem.
+- A zona Cloudflare está preparada, incluindo os registros usados pela KingHost, mas a transferência dos nameservers falhou no painel da registradora. A delegação pública continua nos servidores da KingHost, então o domínio raiz ainda não pode ser associado ao Pages.
 
 ## Supabase
 
@@ -26,7 +24,7 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 3. Confirme que o schema `ic_chat` está habilitado na Data API. Mantenha os demais schemas do projeto como estavam.
 4. Em Authentication, habilite os provedores de login necessários. O cadastro por e-mail e o login Google usam a origem atual da aplicação como destino.
 5. Preserve o Site URL global existente, pois este projeto Supabase atende outros aplicativos.
-6. Mantenha o Site URL global atual, pois esse projeto Supabase atende outros aplicativos. Em Redirect URLs, inclua `https://www.icchat.com.br/**` e `https://icchat.com.br/**`, além do domínio legado da Vercel enquanto ele continuar sendo usado.
+6. Mantenha o Site URL global atual, pois esse projeto Supabase atende outros aplicativos. Em Redirect URLs, inclua `https://www.icchat.com.br/**` e `https://icchat.com.br/**`.
 7. O callback OAuth do Google é o callback do Supabase: `https://umnoiivuntnvsxkysvrr.supabase.co/auth/v1/callback`. Esse endereço precisa estar autorizado no cliente OAuth do Google.
 
 ### WhatsApp pela Evolution API na web
@@ -61,7 +59,7 @@ Os convites respeitam o limite de usuários do plano (Start 3, Pro 10 e Business
 
 ## Cloudflare Pages
 
-O projeto existente já está conectado ao GitHub e com implantação automática habilitada para a branch de produção `codex/supabase-vercel-setup`.
+O projeto existente já está conectado ao GitHub e com implantação automática habilitada para sua branch de produção.
 
 - Build Command: `npm run build:web`
 - Build Output Directory: `apps/desktop/out/web`
@@ -71,7 +69,7 @@ O projeto existente já está conectado ao GitHub e com implantação automátic
 2. O painel atual tem `NODE_VERSION=22` e `ELECTRON_SKIP_BINARY_DOWNLOAD=1`. Não coloque `.env.local`, service role keys ou segredos OAuth no GitHub. A chave publishable pode ser usada no frontend e deve continuar protegida pelas políticas RLS do banco.
 3. Um push para a branch de produção inicia a publicação. Acompanhe **Deployments** e só considere a atualização concluída quando o deployment estiver Ready e `https://www.icchat.com.br` abrir a aplicação atualizada.
 
-O domínio raiz `icchat.com.br` ainda aponta para uma implantação Vercel desativada. Corrija-o separadamente para redirecionar a `www` ou associe-o ao Pages com um redirecionamento explícito; não considere esse erro resolvido apenas porque `www` está publicado.
+O domínio raiz `icchat.com.br` ainda aponta para o endereço antigo de hospedagem. A associação ao Pages depende da atualização dos nameservers na registradora e da propagação da delegação. Não considere esse erro resolvido apenas porque `www` está publicado.
 
 ## Verificação após publicar
 

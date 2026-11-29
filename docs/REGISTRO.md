@@ -4,7 +4,7 @@
 
 ### Segurança (Fase 1)
 - **O token que apareceu no console** vinha do login com Google no fluxo "implícito" do Supabase: o `access_token` volta na URL (`#access_token=…`) e fica no histórico/console. **Corrigido:** o cliente agora usa **PKCE** (`flowType: 'pkce'`); a URL só carrega um código de uso único. Teste: `security.spec.ts` confere `code_challenge` no pedido de login.
-- **Cabeçalhos na Vercel** (`vercel.json`): CSP restritiva (só o próprio site + Supabase), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP. Testados no site publicado; nenhuma violação de CSP nas páginas principais.
+- **Cabeçalhos no Cloudflare Pages** (`apps/desktop/src/renderer/public/_headers`): CSP restritiva (só o próprio site + Supabase), HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP. Testados no site publicado; nenhuma violação de CSP nas páginas principais.
 - **Varredura do bundle** (teste automático): nenhum `service_role`, chave secreta, chave de IA/Resend/Google ou chave privada no JavaScript publicado. A chave `VITE_SUPABASE_PUBLISHABLE_KEY` é pública **por desenho**; quem protege os dados é o RLS.
 - **RLS** (lido na migração, não no banco ao vivo): todas as tabelas de negócio têm RLS ligado e política por empresa (`tenant_id`) com assinatura ativa. Nada legível por `anon`.
 - **Limite conhecido:** a sessão fica no `localStorage` (padrão do Supabase). A CSP sem `unsafe-inline` em scripts reduz o risco de XSS roubar o token. Chaves de IA digitadas no app desktop ficam no processo principal do Electron, não no navegador.

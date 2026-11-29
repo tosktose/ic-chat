@@ -1,4 +1,4 @@
-# Cloudflare Pages: rotas do app (SPA) servem app.html. Equivale aos "rewrites" do vercel.json.
+# Cloudflare Pages: as rotas do app (SPA) servem app.html.
 /dashboard /app 200
 /inbox /app 200
 /agenda /app 200
