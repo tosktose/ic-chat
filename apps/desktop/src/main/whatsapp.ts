@@ -58,7 +58,7 @@ let retries = 0
 /** Mensagens enviadas pelo app (para não duplicar quando o WhatsApp devolve o eco) */
 const sentByApp = new Set<string>()
 const rememberSent = (id: string) => {
-  rememberSent(id)
+  sentByApp.add(id)
   // mantém só as últimas 500
   if (sentByApp.size > 500) sentByApp.delete(sentByApp.values().next().value as string)
 }

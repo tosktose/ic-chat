@@ -128,7 +128,7 @@ export function LandingPage() {
           {[
             ['7 dias', 'para testar tudo, sem cartão de crédito'],
             ['WhatsApp e Instagram', 'conversas e contatos em uma só caixa'],
-            ['24 horas', 'a IA responde dúvidas frequentes a qualquer hora'],
+            ['IA ativa', 'responde automaticamente enquanto o IC Chat está aberto'],
             ['LGPD', 'dados separados por empresa e acesso por equipe']
           ].map(([t, d], i) => (
             <div key={t} className={`flex flex-col gap-1.5 px-5 py-8 sm:px-8 sm:py-10 ${i % 2 ? 'border-l border-[var(--lp-line)]' : ''} ${i === 2 ? 'border-t border-[var(--lp-line)] lg:border-t-0 lg:border-l' : ''} ${i === 3 ? 'border-t border-[var(--lp-line)] lg:border-t-0' : ''}`}>
@@ -241,7 +241,7 @@ export function LandingPage() {
       {/* DUAS FORMAS DE USAR / DOWNLOAD */}
       <section id="baixar" className="px-5 pb-24 sm:px-8 sm:pb-36">
         <div className="mx-auto max-w-[1320px]">
-          <SectionHead index="05" label="Duas formas de usar" title={<>No navegador ou no seu <span className="lp-serif">computador.</span></>} copy="Mesma conta, mesmos dados. Escolha o que combina com a rotina da sua equipe." />
+          <SectionHead index="05" label="Duas formas de usar" title={<>No navegador ou no seu <span className="lp-serif">computador.</span></>} copy="Contatos, conversas de texto, oportunidades, agenda e configurações sincronizados entre dispositivos." />
           <div className="mt-16 grid gap-3 sm:mt-20 md:grid-cols-2">
             <article className="flex min-h-[340px] flex-col justify-between rounded-[28px] bg-[var(--lp-card)] p-8 shadow-[0_0_0_1px_var(--lp-line)] sm:p-10">
               <div>

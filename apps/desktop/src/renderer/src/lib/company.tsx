@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type SetStateAction } from 'react'
 import { isSuperAdmin, useAuth } from '@/lib/auth'
 import { isWebApp, supabase } from '@/lib/supabase'
 import type { Professional, Service } from '@/data/mock'
@@ -213,11 +213,18 @@ export function describeHours(hours: DayHours[]): string {
 
 export function CompanyProvider({ children }: { children: ReactNode }) {
   const [store, setStore] = useState<Store>(load)
+  const dirty = useRef(false)
+  const dirtyVersion = useRef(0)
+  const updateStore = useCallback((next: SetStateAction<Store>) => {
+    dirty.current = true
+    dirtyVersion.current++
+    setStore(next)
+  }, [])
   const { session } = useAuth()
   const [tenantId, setTenantId] = useState<string>()
   const [hydrated, setHydrated] = useState(!isWebApp)
 
-  // Busca as configurações reais da empresa para web e desktop quando há sessão autenticada.
+  // Web e Windows autenticados usam as mesmas configurações da empresa no servidor.
   useEffect(() => {
     if (!supabase || !session) { setHydrated(!isWebApp); return }
     let alive = true
@@ -237,9 +244,14 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
         const t = Array.isArray(member.tenants) ? member.tenants[0] : member.tenants
         const { data: row } = await api.from('company_settings').select('data').eq('tenant_id', id).maybeSingle()
         if (!alive) return
-        const saved = (row?.data ?? {}) as Partial<Store>
+        const localSaved = localStorage.getItem(KEY)
+        const saved = (row?.data ?? (localSaved ? JSON.parse(localSaved) : {})) as Partial<Store>
+        if (!row?.data && localSaved) {
+          const { error } = await api.from('company_settings').upsert({ tenant_id: id, data: saved, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' })
+          if (error) throw error
+        }
         setTenantId(id)
-        setStore((cur) => {
+        if (!dirty.current) setStore((cur) => {
           const info = { ...EMPTY_STORE.info, ...saved.info }
           return {
             info: { ...info, name: info.name || t?.name || cur.info.name },
@@ -258,15 +270,45 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
     return () => { alive = false }
   }, [session?.user.id])
 
-  // Web: grava no banco (espera 800 ms sem novas alterações)
+  // Persiste as alterações da empresa para os dois clientes.
   useEffect(() => {
-    if (!isWebApp || !supabase || !tenantId || !hydrated) return
+    if (!supabase || !session || !tenantId || !hydrated || !dirty.current) return
+    const version = dirtyVersion.current
     const t = window.setTimeout(() => {
       void supabase!.schema('ic_chat').from('company_settings').upsert({ tenant_id: tenantId, data: store, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' })
-        .then(({ error }) => { if (error) console.error('IC Chat settings:', error.message) })
+        .then(({ error }) => {
+          if (error) console.error('IC Chat settings:', error.message)
+          else if (dirtyVersion.current === version) dirty.current = false
+        })
     }, 800)
     return () => clearTimeout(t)
-  }, [store, tenantId, hydrated])
+  }, [store, tenantId, hydrated, session?.user.id])
+
+  useEffect(() => {
+    if (!supabase || !session || !tenantId) return
+    let alive = true
+    const refresh = async () => {
+      if (dirty.current) return
+      const { data: row, error } = await supabase!.schema('ic_chat').from('company_settings').select('data').eq('tenant_id', tenantId).maybeSingle()
+      if (error || !alive || !row?.data) return
+      const saved = row.data as Partial<Store>
+      setStore((current) => {
+        const next: Store = {
+          info: { ...EMPTY_STORE.info, ...saved.info },
+          professionals: saved.professionals ?? [],
+          services: saved.services ?? [],
+          quickReplies: saved.quickReplies ?? [],
+          automations: mergeAutomations(saved.automations)
+        }
+        return JSON.stringify(current) === JSON.stringify(next) ? current : next
+      })
+    }
+    const channel = supabase.channel(`ic-chat-company:${tenantId}`).on(
+      'postgres_changes', { event: '*', schema: 'ic_chat', table: 'company_settings', filter: `tenant_id=eq.${tenantId}` },
+      () => { void refresh() }
+    ).subscribe()
+    return () => { alive = false; void supabase!.removeChannel(channel) }
+  }, [tenantId, session?.user.id])
 
   useEffect(() => {
     if (isWebApp) return
@@ -287,29 +329,29 @@ export function CompanyProvider({ children }: { children: ReactNode }) {
       ...store,
       segmentLabel: segmentName(store.info) || SEGMENTS.outro,
       hoursText: describeHours(store.info.hours),
-      updateInfo: (p) => setStore((s) => ({ ...s, info: { ...s.info, ...p } })),
+      updateInfo: (p) => updateStore((s) => ({ ...s, info: { ...s.info, ...p } })),
       professionalById,
       saveProfessional: (p) =>
-        setStore((s) => ({
+        updateStore((s) => ({
           ...s,
           professionals: upsert(s.professionals, { ...p, color: PRO_COLORS[p.colorKey].block, dot: PRO_COLORS[p.colorKey].dot })
         })),
-      removeProfessional: (id) => setStore((s) => ({ ...s, professionals: s.professionals.filter((p) => p.id !== id) })),
-      saveService: (sv) => setStore((s) => ({ ...s, services: upsert(s.services, sv) })),
+      removeProfessional: (id) => updateStore((s) => ({ ...s, professionals: s.professionals.filter((p) => p.id !== id) })),
+      saveService: (sv) => updateStore((s) => ({ ...s, services: upsert(s.services, sv) })),
       removeService: (id) =>
-        setStore((s) => ({
+        updateStore((s) => ({
           ...s,
           services: s.services.filter((x) => x.id !== id),
           professionals: s.professionals.map((p) => ({ ...p, serviceIds: p.serviceIds.filter((x) => x !== id) }))
         })),
-      saveQuickReply: (r) => setStore((s) => ({ ...s, quickReplies: upsert(s.quickReplies, r) })),
-      removeQuickReply: (id) => setStore((s) => ({ ...s, quickReplies: s.quickReplies.filter((r) => r.id !== id) })),
-      updateAutomations: (key, patch) => setStore((s) => ({ ...s, automations: { ...s.automations, [key]: { ...s.automations[key], ...patch } } })),
+      saveQuickReply: (r) => updateStore((s) => ({ ...s, quickReplies: upsert(s.quickReplies, r) })),
+      removeQuickReply: (id) => updateStore((s) => ({ ...s, quickReplies: s.quickReplies.filter((r) => r.id !== id) })),
+      updateAutomations: (key, patch) => updateStore((s) => ({ ...s, automations: { ...s.automations, [key]: { ...s.automations[key], ...patch } } })),
       tenantId,
       ready: hydrated,
-      resetAll: () => setStore(EMPTY_STORE)
+      resetAll: () => updateStore(EMPTY_STORE)
     }),
-    [store, professionalById, tenantId, hydrated]
+    [store, professionalById, updateStore, tenantId, hydrated]
   )
 
   return <CompanyCtx.Provider value={value}>{children}</CompanyCtx.Provider>

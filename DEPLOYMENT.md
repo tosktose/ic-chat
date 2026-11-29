@@ -1,14 +1,21 @@
 # Publicação do IC Chat
 
-Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Vercel.
+Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloudflare Pages.
 
 ## Estado deste projeto
 
 - Repositório: `tosktose/ic-chat`
-- Branch preparada para produção: `codex/supabase-vercel-setup`
-- Projeto Vercel: `ic-chat-desktop`
-- URL oficial da aplicação: `https://www.icchat.com.br` (o domínio raiz redireciona para `www`)
+- Branch de produção: `codex/supabase-vercel-setup`
+- Projeto Cloudflare Pages: `ic-chat` (`tosktose/ic-chat`)
+- URL pretendida da aplicação: `https://www.icchat.com.br`
 - Schema próprio no Supabase: `ic_chat`
+
+### Situação observada em 29/11/2026
+
+- O painel confirma que `ic-chat` publica automaticamente a branch `codex/supabase-vercel-setup`, com `npm run build:web` e saída `apps/desktop/out/web`.
+- O deployment de produção atual é o commit `eaff54f`; as alterações preparadas ainda não foram publicadas.
+- `https://www.icchat.com.br` responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
+- `https://icchat.com.br` responde `402 DEPLOYMENT_DISABLED` pela Vercel. O domínio raiz precisa voltar a redirecionar para `www` ou ser direcionado ao Pages.
 
 ## Supabase
 
@@ -20,6 +27,19 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Verce
 6. Mantenha o Site URL global atual, pois esse projeto Supabase atende outros aplicativos. Em Redirect URLs, inclua `https://www.icchat.com.br/**` e `https://icchat.com.br/**`, além do domínio legado da Vercel enquanto ele continuar sendo usado.
 7. O callback OAuth do Google é o callback do Supabase: `https://umnoiivuntnvsxkysvrr.supabase.co/auth/v1/callback`. Esse endereço precisa estar autorizado no cliente OAuth do Google.
 
+### WhatsApp pela Evolution API na web
+
+Para habilitar o QR Code no navegador, aplique as migrations pendentes e publique as funções. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. Os arquivos das migrations do WhatsApp, sincronização, IA e equipe usam as versões já registradas no banco de produção.
+
+```powershell
+supabase db push
+supabase functions deploy whatsapp-evolution
+supabase functions deploy whatsapp-evolution-hook --no-verify-jwt
+supabase functions deploy team-invite
+```
+
+Mantenha `evolution_url` e `evolution_api_key` preenchidos em **Admin → Configurações do sistema**. A instância `evolution_instance` continua exclusiva dos avisos do IC Chat; cada empresa ganha uma instância própria automaticamente. A Evolution precisa aceitar chamadas HTTPS de saída para o endpoint do Supabase.
+
 ### Afiliados
 
 - O Super Admin habilita um usuário existente em **Usuários → Afiliado**; o sistema cria um link individual com taxa inicial configurável de 10%.
@@ -28,20 +48,19 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Verce
 - O repasse é manual e deve acontecer fora do IC Chat. O Super Admin só marca a comissão como paga depois de efetuar a transferência.
 - **Admin → Afiliados** mostra parceiros, empresas indicadas, pagamentos e repasses. O usuário habilitado vê o próprio painel em **Programa de afiliados**.
 
-## Vercel
+## Cloudflare Pages
 
-1. Importe `tosktose/ic-chat` e mantenha o Root Directory na raiz (`./`).
-2. Use Vite e configure:
-   - Install Command: `npm ci`
-   - Build Command: `npm run build:web`
-   - Output Directory: `apps/desktop/out/web`
-3. Cadastre estas variáveis em **Production** e **Preview**:
-   - `VITE_SUPABASE_URL` = URL do projeto Supabase
-   - `VITE_SUPABASE_PUBLISHABLE_KEY` = chave publishable do projeto Supabase
-   - `VITE_SITE_URL` = `https://www.icchat.com.br` (domínio canônico para afiliados e retornos de autenticação)
-4. Não coloque `.env.local`, service role keys ou segredos OAuth no GitHub. A chave publishable deve continuar protegida pelas políticas RLS do banco.
-5. A branch de produção deste projeto é `codex/supabase-vercel-setup`. Novos commits nela iniciam uma nova publicação.
-6. Acompanhe o build em Deployments. Só considere a publicação concluída quando o deployment estiver Ready e `https://www.icchat.com.br` abrir a aplicação.
+O projeto existente já está conectado ao GitHub e com implantação automática habilitada para a branch de produção `codex/supabase-vercel-setup`.
+
+- Build Command: `npm run build:web`
+- Build Output Directory: `apps/desktop/out/web`
+- Root Directory: raiz do repositório
+
+1. O build atual usa os valores públicos padrão definidos no frontend para Supabase e `https://www.icchat.com.br`; configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` ou `VITE_SITE_URL` em **Production** e **Preview** somente se precisar sobrescrever esses valores.
+2. O painel atual tem `NODE_VERSION=22` e `ELECTRON_SKIP_BINARY_DOWNLOAD=1`. Não coloque `.env.local`, service role keys ou segredos OAuth no GitHub. A chave publishable pode ser usada no frontend e deve continuar protegida pelas políticas RLS do banco.
+3. Um push para a branch de produção inicia a publicação. Acompanhe **Deployments** e só considere a atualização concluída quando o deployment estiver Ready e `https://www.icchat.com.br` abrir a aplicação atualizada.
+
+O domínio raiz `icchat.com.br` ainda aponta para uma implantação Vercel desativada. Corrija-o separadamente para redirecionar a `www` ou associe-o ao Pages com um redirecionamento explícito; não considere esse erro resolvido apenas porque `www` está publicado.
 
 ## Verificação após publicar
 
@@ -49,5 +68,5 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Verce
 2. Crie uma conta de teste e confirme o login por e-mail e Google.
 3. Confirme que uma nova conta recebe um período de avaliação de 7 dias e que a aplicação carrega dados pelo schema `ic_chat`.
 4. Confirme o isolamento entre empresas com usuários de teste distintos antes de convidar clientes reais.
-5. Configure o link de download do instalador apenas depois de hospedar o instalador Windows em um endereço público estável; não versione instaladores no repositório.
+5. A página autenticada `/download` aponta para o instalador público da versão 0.6.3 no GitHub Releases. Ao publicar uma nova versão do Windows, atualize o link e o número exibido; não versione instaladores no repositório.
 

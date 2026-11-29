@@ -11,7 +11,7 @@ type Row = Record<string, unknown>
 export async function mockBackend(page: Page, opts: { email?: string; seed?: Partial<Record<string, Row[]>> } = {}) {
   const tables: Record<string, Row[]> = {
     contacts: [], conversations: [], messages: [], deals: [], appointments: [], tasks: [], campaigns: [], channel_connections: [],
-    company_settings: [], tenant_members: [{ tenant_id: 't-1', user_id: 'u-1', role: 'owner', display_name: 'Cliente Novo', tenants: { name: 'Empresa Teste' } }],
+    company_settings: [], tenant_ai_settings: [], tenant_members: [{ tenant_id: 't-1', user_id: 'u-1', role: 'owner', display_name: 'Cliente Novo', tenants: { name: 'Empresa Teste' } }],
     subscriptions: [{ plan: 'trial', status: 'trialing', trial_ends_at: new Date(Date.now() + 5 * 86400_000).toISOString(), current_period_ends_at: null }],
     ...opts.seed
   }

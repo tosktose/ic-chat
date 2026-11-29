@@ -37,7 +37,7 @@ const GROUPS: Group[] = [
   },
   {
     title: 'WhatsApp dos avisos do sistema (Evolution API, opcional)', icon: Plug,
-    blurb: 'Não é o WhatsApp dos clientes: cada cliente conecta o próprio número pelo QR Code dentro do app. Aqui fica só o número do IC Chat que manda avisos (teste acabando, plano vencendo). Vazio = os avisos saem só por e-mail.',
+    blurb: 'A URL e a chave conectam o servidor Evolution. A instância abaixo é só para avisos do IC Chat. Na web e no Windows, cada empresa conecta seu próprio WhatsApp por QR Code; na web, a instância isolada é criada usando a mesma URL e chave.',
     fields: [
       { key: 'evolution_url', label: 'Endereço do servidor', hint: 'Ex.: https://evolution.seudominio.com.br', placeholder: 'https://…' },
       { key: 'evolution_instance', label: 'Nome da instância dos avisos', hint: 'Qualquer nome, ex.: icchat. Depois use o botão abaixo para criar a instância e escanear o QR.', placeholder: 'icchat-avisos' },

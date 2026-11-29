@@ -303,6 +303,7 @@ export function NewUserDialog({
   companies,
   fixedCompany,
   defaultRole = 'analista',
+  roles = ['gerente', 'analista'],
   onCreate
 }: {
   onCreate?: (u: { company: string; name: string; displayName: string; email: string; role: DetailUser['role'] }) => void
@@ -311,8 +312,10 @@ export function NewUserDialog({
   companies?: string[]
   fixedCompany?: string
   defaultRole?: DetailUser['role']
+  roles?: DetailUser['role'][]
 }) {
   const [f, setF] = useState({ company: '', name: '', displayName: '', email: '', role: defaultRole })
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     if (open) setF({ company: fixedCompany ?? companies?.[0] ?? '', name: '', displayName: '', email: '', role: defaultRole })
   }, [open, fixedCompany, companies, defaultRole])
@@ -327,14 +330,22 @@ export function NewUserDialog({
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button
-            disabled={!valid}
-            onClick={() => {
-              onCreate?.({ ...f, name: f.name.trim(), displayName: f.displayName.trim() || f.name.trim().split(' ')[0] })
-              onOpenChange(false)
-              toast.success('Convite enviado', { description: f.email })
+            disabled={!valid || saving}
+            onClick={async () => {
+              if (!onCreate) return
+              setSaving(true)
+              try {
+                await onCreate({ ...f, name: f.name.trim(), displayName: f.displayName.trim() || f.name.trim().split(' ')[0] })
+                onOpenChange(false)
+                toast.success('Convite enviado', { description: f.email })
+              } catch (error) {
+                toast.error('Não foi possível enviar o convite', { description: error instanceof Error ? error.message : 'Tente novamente.' })
+              } finally {
+                setSaving(false)
+              }
             }}
           >
-            <UserPlus /> Criar e enviar convite
+            <UserPlus /> {saving ? 'Enviando…' : 'Criar e enviar convite'}
           </Button>
         </>
       }
@@ -356,8 +367,7 @@ export function NewUserDialog({
         <Field label="E-mail de login" className="sm:col-span-2"><Input type="email" placeholder="usuario@empresa.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="Perfil" className="sm:col-span-2" hint="Gerente administra a empresa. Analista atende pelo WhatsApp da empresa.">
           <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as DetailUser['role'] })}>
-            <option value="gerente">Gerente</option>
-            <option value="analista">Analista</option>
+            {roles.map((role) => <option key={role} value={role}>{role === 'gerente' ? 'Gerente' : 'Analista'}</option>)}
           </Select>
         </Field>
       </div>

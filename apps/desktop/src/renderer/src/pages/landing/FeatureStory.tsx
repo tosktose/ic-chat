@@ -169,7 +169,7 @@ const features: Feature[] = [
   { k: 'Funil de vendas', icon: Target, t: 'Funil visual de oportunidades', c: 'Veja valor, etapa e próxima ação de cada negociação e arraste os cards conforme a venda avança.', scene: <FunnelScene /> },
   { k: 'Contatos', icon: Users, t: 'Contatos com contexto', c: 'Origem, preferências e histórico sempre à mão, para ninguém da equipe começar a conversa do zero.', scene: <ContactScene /> },
   { k: 'Agenda', icon: CalendarDays, t: 'Agenda conectada', c: 'Horários, profissionais e compromissos dos clientes no mesmo lugar em que a conversa acontece.', scene: <AgendaScene /> },
-  { k: 'Assistente de IA', icon: Sparkles, t: 'Uma IA que conhece o seu negócio', c: 'Responde dúvidas frequentes a qualquer hora com seus serviços, preços e horários, e passa a conversa para a equipe quando o cliente pede.', scene: <AiScene /> },
+  { k: 'Assistente de IA', icon: Sparkles, t: 'Uma IA que conhece o seu negócio', c: 'Responde dúvidas frequentes enquanto o IC Chat está aberto, usando seus serviços, preços e horários, e passa a conversa para a equipe quando o cliente pede.', scene: <AiScene /> },
   { k: 'Segurança', icon: ShieldCheck, t: 'Dados protegidos', c: 'Acesso por equipe, permissões por função e dados separados por empresa.', scene: <DataScene /> }
 ]
 

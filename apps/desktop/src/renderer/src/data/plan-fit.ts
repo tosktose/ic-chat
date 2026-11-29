@@ -22,7 +22,7 @@ export const PLAN_FIT: Record<string, PlanFit> = {
   pro: {
     ideal: 'Salões, clínicas e lojas com equipe de até 10 pessoas e muito movimento no WhatsApp.',
     pros: [
-      'Assistente de IA responde, tira dúvidas e oferece horários 24h',
+      'Assistente de IA responde pelo WhatsApp e confirma horários livres da agenda configurada',
       'Relatórios por canal: você sabe de onde vêm os clientes',
       'Tudo do Start, com mais usuários'
     ],

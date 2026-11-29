@@ -211,9 +211,14 @@ export function ChannelsPage() {
             <Button variant="outline" onClick={() => setConfirmOff(false)}>Cancelar</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (real.available) void real.logout()
-                else setWa('desconectado')
+              onClick={async () => {
+                try {
+                  if (real.available) await real.logout()
+                  else setWa('desconectado')
+                } catch (e) {
+                  toast.error('Não foi possível desconectar', { description: String(e) })
+                  return
+                }
                 setConfirmOff(false)
                 toast.success('WhatsApp desconectado')
               }}
@@ -257,7 +262,7 @@ function QrDialog({
   const [pairing, setPairing] = useState(false)
   // WhatsApp real: inicia a conexão ao abrir e fecha sozinho quando o celular conectar
   useEffect(() => {
-    if (open && real && real.state.status === 'desconectado') void real.start()
+    if (open && real && real.state.status === 'desconectado') void real.start().catch((e) => toast.error('Não foi possível iniciar a conexão', { description: String(e) }))
   }, [open])
   useEffect(() => {
     if (open && real?.state.status === 'conectado') onOpenChange(false)
@@ -284,11 +289,11 @@ function QrDialog({
       title="Conectar WhatsApp"
       description={mode === 'qr' ? 'Escaneie o código com o celular que tem o WhatsApp da empresa.' : 'Conecte digitando um código no celular, sem câmera.'}
       footer={
-        real ? <>
+        real && window.icchat?.wa ? <>
           <Button variant="ghost" className="mr-auto" onClick={() => setMode(mode === 'qr' ? 'codigo' : 'qr')}>
             {mode === 'qr' ? <><Smartphone /> Conectar com código de 8 dígitos</> : <><QrCode /> Voltar para o QR Code</>}
           </Button>
-        </> : <p className="text-sm text-muted">A conexão real está disponível no aplicativo para Windows.</p>
+        </> : real ? null : <p className="text-sm text-muted">A conexão real está disponível no aplicativo para Windows.</p>
       }
     >
       {mode === 'codigo' ? (
@@ -299,7 +304,7 @@ function QrDialog({
               <Button
                 disabled={pairing || phone.replace(/\D/g, '').length < 10}
                 onClick={async () => {
-                  if (real && window.icchat) {
+                  if (real && window.icchat?.wa) {
                     setPairing(true)
                     const r = await window.icchat.wa.pair(phone.replace(/\D/g, '').replace(/^(?!55)/, '55'))
                     setPairing(false)

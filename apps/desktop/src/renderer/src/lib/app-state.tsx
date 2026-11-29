@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { appointments as seedAppointments, sessionUsers, type Appointment, type Role, type User } from '@/data/mock'
 import { isSuperAdmin, useAuth } from '@/lib/auth'
 import { isWebApp, supabase } from '@/lib/supabase'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import { clearKey, saveKey, storedKey, validateLicense, type LicenseReason, type LicenseResult } from '@/lib/license'
 
 /** Estados da licença (seção 5.8 do documento do projeto) */
@@ -181,16 +182,42 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (!r.ok || !active) return
         const local = r.data.appointments as Appointment[]
         setAppointments(local)
-        // Agendamentos feitos pelo link público ficam no banco online: traz para o app instalado
         if (!session || !supabase) return
-        const { data } = await supabase.schema('ic_chat').from('appointments').select('*').eq('origin', 'link').gte('starts_at', new Date(Date.now() - 30 * 86_400_000).toISOString())
-        if (!active || !data?.length) return
-        const known = new Set(local.map((a) => a.id))
-        const fresh = data.map(rowToAppointment).filter((a) => !known.has(a.id))
-        if (!fresh.length) return
-        for (const a of fresh) void window.icchat?.db.upsert('appointment', a.id, a)
-        setAppointments((list) => [...list, ...fresh.filter((a) => !list.some((x) => x.id === a.id))])
-      }).catch((e: unknown) => console.error('IC Chat appointments:', e))
+        try {
+          const api = supabase.schema('ic_chat')
+          const { error: provisionError } = await api.rpc('ensure_tenant_for_current_user', { requested_company: null })
+          if (provisionError) throw provisionError
+          const { data: member, error: memberError } = await api.from('tenant_members').select('tenant_id').eq('user_id', session.user.id).maybeSingle()
+          if (memberError) throw memberError
+          if (!member?.tenant_id) throw new Error('Empresa não encontrada para esta conta.')
+          const tenantId = String(member.tenant_id)
+          tenantIdRef.current = tenantId
+          const marker = `icchat.appointments-sync.v1.${tenantId}`
+          if (!localStorage.getItem(marker)) {
+            const { data: existing, error } = await api.from('appointments').select('id')
+            if (error) throw error
+            const ids = new Set((existing ?? []).map((row) => String(row.id)))
+            for (const a of local.filter((item) => !ids.has(item.id))) {
+              const date = a.date ?? new Date().toISOString().slice(0, 10)
+              const startsAt = new Date(`${date}T${a.start}:00`).toISOString()
+              const endsAt = new Date(`${date}T${a.end}:00`).toISOString()
+              const { error: saveError } = await api.from('appointments').upsert({ id: a.id, tenant_id: tenantId, contact_id: a.contactId || null, professional_id: null, service_name: a.service, starts_at: startsAt, ends_at: endsAt, status: a.status, origin: a.origin, amount: a.price, extra: { ...a, professionalId: a.professionalId } }, { onConflict: 'id' })
+              if (saveError) throw saveError
+            }
+            localStorage.setItem(marker, '1')
+          }
+          const { data, error } = await api.from('appointments').select('*').order('starts_at')
+          if (error) throw error
+          if (!active) return
+          const remote = (data ?? []).map((row) => {
+            const start = new Date(row.starts_at)
+            const end = new Date(row.ends_at)
+            return { ...(row.extra ?? {}), id: String(row.id), contactId: String(row.contact_id ?? ''), professionalId: String(row.professional_id ?? ''), service: row.service_name ?? '', start: start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), end: end.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), date: start.toISOString().slice(0, 10), status: row.status, origin: row.origin, price: Number(row.amount ?? 0) } as Appointment
+          })
+          setAppointments(remote)
+          for (const appointment of remote) void window.icchat?.db.upsert('appointment', appointment.id, appointment)
+        } catch (error) { console.error('IC Chat appointments sync:', error) }
+      })
     } else if (isWebApp && session && supabase) {
       void (async () => {
         const { data, error } = await supabase.schema('ic_chat').from('appointments').select('*').order('starts_at')
@@ -201,6 +228,34 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     } else if (isWebApp) setAppointments([])
     return () => { active = false }
   }, [appMode, session?.user.id])
+  useEffect(() => {
+    if (!supabase || !session) return
+    let active = true
+    let channel: RealtimeChannel | undefined
+    void (async () => {
+      const api = supabase!.schema('ic_chat')
+      const { data: member, error } = await api.from('tenant_members').select('tenant_id').eq('user_id', session.user.id).maybeSingle()
+      if (error || !member?.tenant_id || !active) return
+      const tenantId = String(member.tenant_id)
+      tenantIdRef.current = tenantId
+      channel = supabase!.channel(`ic-chat-appointments:${tenantId}`).on(
+        'postgres_changes', { event: '*', schema: 'ic_chat', table: 'appointments', filter: `tenant_id=eq.${tenantId}` },
+        () => {
+          void api.from('appointments').select('*').eq('tenant_id', tenantId).order('starts_at').then(({ data, error: loadError }) => {
+            if (loadError || !active) return
+            const rows = (data ?? []).map((row) => {
+              const start = new Date(row.starts_at)
+              const end = new Date(row.ends_at)
+              return { ...(row.extra ?? {}), id: String(row.id), contactId: String(row.contact_id ?? ''), professionalId: String(row.professional_id ?? ''), service: row.service_name ?? '', start: start.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), end: end.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }), date: start.toISOString().slice(0, 10), status: row.status, origin: row.origin, price: Number(row.amount ?? 0) } as Appointment
+            })
+            setAppointments(rows)
+            if (appMode) for (const appointment of rows) void window.icchat?.db.upsert('appointment', appointment.id, appointment)
+          })
+        }
+      ).subscribe()
+    })()
+    return () => { active = false; if (channel) void supabase!.removeChannel(channel) }
+  }, [session?.user.id, appMode])
   const saveAppt = (a: Appointment) => {
     if (appMode) void window.icchat?.db.upsert('appointment', a.id, a)
     // Também grava online (quando há conta): a página pública de agendamento enxerga o horário ocupado

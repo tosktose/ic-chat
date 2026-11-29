@@ -46,7 +46,7 @@ export function AiPage() {
     <Page
       wide
       title="Assistente IA"
-      description="A IA faz o primeiro atendimento com a sua própria chave e passa para a equipe pela fila da URA."
+      description={isWebApp ? 'Ative respostas automáticas pelo WhatsApp. O servidor continua atendendo com o navegador fechado; a chave fica protegida e o consumo usa os créditos da empresa.' : 'A IA faz o primeiro atendimento com a chave configurada neste computador e passa para a equipe pela fila da URA.'}
       actions={
         <>
           <label className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] font-medium">
@@ -95,9 +95,9 @@ export function AiPage() {
               <ToggleRow title="Usar emojis" description="Deixa a conversa mais leve 😊" checked={cfg.emojis} onChange={(emojis) => update({ emojis })} />
               <Field label="Quando a IA atende">
                 <Select value={cfg.schedule} onChange={(e) => update({ schedule: e.target.value as AiConfig['schedule'] })}>
-                  <option value="sempre">Sempre (24 horas)</option>
-                  <option value="fora">Só fora do horário de funcionamento</option>
-                  <option value="fila">Quando não houver analista disponível</option>
+                  <option value="sempre">{isWebApp ? 'Sempre, inclusive com o navegador fechado' : 'Sempre, enquanto o IC Chat estiver aberto'}</option>
+                  <option value="fora">{isWebApp ? 'Somente fora do horário configurado' : 'Fora do horário, enquanto o IC Chat estiver aberto'}</option>
+                  <option value="fila">{isWebApp ? 'Quando a conversa não tiver responsável' : 'Quando não houver analista disponível'}</option>
                 </Select>
               </Field>
             </div>
