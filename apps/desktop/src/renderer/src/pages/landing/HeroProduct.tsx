@@ -1,9 +1,9 @@
 import { CalendarDays, Check, MessageSquare, Search, Sparkles, Target, Users } from 'lucide-react'
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { InstagramIcon, WhatsAppIcon } from '@/components/brand'
+import { WhatsAppIcon } from '@/components/brand'
 
 const script = [
-  { from: 'them', text: 'Oi! Vi vocês no Instagram. Como funciona o plano Pro?' },
+  { from: 'them', text: 'Oi! Vi vocês no WhatsApp. Como funciona o plano Pro?' },
   { from: 'me', text: 'Olá, Larissa! Já te explico. Quantas pessoas atendem por aí?' },
   { from: 'them', text: 'Somos 4. Dá pra ver tudo num lugar só?' },
   { from: 'me', text: 'Dá sim — e cada conversa vira uma oportunidade no funil. ✨' }
@@ -60,15 +60,15 @@ function useChatLoop(target: RefObject<HTMLElement | null>) {
 }
 
 const inbox = [
-  { i: 'LM', n: 'Larissa Martins', m: 'Como funciona o plano Pro?', t: 'agora', c: 'bg-rose-100 text-rose-700', ch: 'ig', unread: 1 },
+  { i: 'LM', n: 'Larissa Martins', m: 'Como funciona o plano Pro?', t: 'agora', c: 'bg-rose-100 text-rose-700', ch: 'wa', unread: 1 },
   { i: 'RC', n: 'Rafael Costa', m: 'Pode me mandar os valores?', t: '2 min', c: 'bg-amber-100 text-amber-700', ch: 'wa', unread: 2 },
   { i: 'BF', n: 'Bruna Freitas', m: 'Obrigada pelo retorno!', t: '14 min', c: 'bg-violet-100 text-violet-700', ch: 'wa', unread: 0 },
   { i: 'TA', n: 'Tiago Alves', m: 'Queria agendar para sexta', t: '32 min', c: 'bg-emerald-100 text-emerald-700', ch: 'wa', unread: 0 },
-  { i: 'JS', n: 'Júlia Santos', m: 'Vocês atendem sábado?', t: '1 h', c: 'bg-sky-100 text-sky-700', ch: 'ig', unread: 0 }
+  { i: 'JS', n: 'Júlia Santos', m: 'Vocês atendem sábado?', t: '1 h', c: 'bg-sky-100 text-sky-700', ch: 'wa', unread: 0 }
 ] as const
 
-function Channel({ ch, className = 'size-3' }: { ch: 'wa' | 'ig'; className?: string }) {
-  return ch === 'wa' ? <WhatsAppIcon className={`${className} text-[#25d366]`} /> : <InstagramIcon className={`${className} text-[#e1306c]`} />
+function Channel({ className = 'size-3' }: { ch: 'wa'; className?: string }) {
+  return <WhatsAppIcon className={`${className} text-[#25d366]`} />
 }
 
 /** Composição do produto no hero: caixa de entrada, conversa ao vivo e o cartão da oportunidade. */
@@ -78,7 +78,7 @@ export function HeroProduct() {
   const converted = shown >= script.length && !typing
 
   return (
-    <div ref={root} className="relative" aria-label="Demonstração do IC Chat: uma conversa do Instagram vira oportunidade no funil" role="img">
+    <div ref={root} className="relative" aria-label="Demonstração do IC Chat: uma conversa do WhatsApp vira oportunidade no funil" role="img">
       <div className="lp-window overflow-hidden" aria-hidden>
         {/* Barra da janela */}
         <div className="flex h-10 items-center gap-3 border-b border-[var(--lp-line)] px-4">
@@ -125,7 +125,7 @@ export function HeroProduct() {
           <div className="lp-chat-bg flex min-w-0 flex-col">
             <div className="flex items-center gap-2.5 border-b border-[var(--lp-line)] bg-white px-4 py-2.5">
               <span className="grid size-8 place-items-center rounded-full bg-rose-100 text-[10px] font-bold text-rose-700">LM</span>
-              <div className="min-w-0"><b className="block truncate text-[12px] font-semibold">Larissa Martins</b><span className="inline-flex items-center gap-1 text-[10px] text-[var(--lp-mute)]"><Channel ch="ig" /> Instagram · atendida por você</span></div>
+              <div className="min-w-0"><b className="block truncate text-[12px] font-semibold">Larissa Martins</b><span className="inline-flex items-center gap-1 text-[10px] text-[var(--lp-mute)]"><Channel ch="wa" /> WhatsApp · atendida por você</span></div>
               <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[9.5px] font-semibold text-emerald-700"><i className="size-1.5 rounded-full bg-emerald-500" />Em atendimento</span>
             </div>
             <div className="flex flex-1 flex-col justify-end gap-2 overflow-hidden p-4">
@@ -149,7 +149,7 @@ export function HeroProduct() {
             <span className="lp-label text-[var(--lp-mute)]">Contato</span>
             <div className="flex items-center gap-2.5">
               <span className="grid size-9 place-items-center rounded-full bg-rose-100 text-[11px] font-bold text-rose-700">LM</span>
-              <div className="min-w-0"><b className="block truncate text-[12px] font-semibold">Larissa Martins</b><span className="text-[10px] text-[var(--lp-mute)]">Origem: Instagram</span></div>
+              <div className="min-w-0"><b className="block truncate text-[12px] font-semibold">Larissa Martins</b><span className="text-[10px] text-[var(--lp-mute)]">Origem: WhatsApp</span></div>
             </div>
             <div className="flex flex-wrap gap-1">
               {['Plano Pro', '4 pessoas'].map((t) => <span key={t} className="rounded-md bg-[var(--lp-paper)] px-1.5 py-0.5 text-[9.5px] font-medium text-[var(--lp-ink-2)]">{t}</span>)}

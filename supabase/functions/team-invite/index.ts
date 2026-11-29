@@ -27,8 +27,10 @@ Deno.serve(async (req) => {
     .select('tenant_id, role').eq('user_id', auth.user.id).maybeSingle()
   if (memberError || !member?.tenant_id) return json({ error: 'empresa_nao_encontrada' }, 404)
   if (!['owner', 'manager'].includes(String(member.role))) return json({ error: 'sem_permissao' }, 403)
-  const { data: subscription, error: subscriptionError } = await admin.from('subscriptions').select('status').eq('tenant_id', member.tenant_id).maybeSingle()
+  const { data: subscription, error: subscriptionError } = await admin.from('subscriptions').select('status,plan,trial_ends_at,current_period_ends_at').eq('tenant_id', member.tenant_id).maybeSingle()
   if (subscriptionError || !subscription || !['active', 'trialing'].includes(String(subscription.status))) return json({ error: 'acesso_inativo' }, 403)
+  const expiry = subscription.status === 'trialing' ? subscription.trial_ends_at : subscription.current_period_ends_at
+  if (expiry && Date.parse(expiry) <= Date.now()) return json({ error: 'acesso_inativo' }, 403)
 
   let body: { email?: string; name?: string; displayName?: string }
   try { body = await req.json() } catch { return json({ error: 'requisicao_invalida' }, 400) }
@@ -36,6 +38,16 @@ Deno.serve(async (req) => {
   const name = String(body.name ?? '').trim().slice(0, 120)
   const displayName = String(body.displayName ?? name.split(/\s+/)[0] ?? '').trim().slice(0, 60)
   if (!/^\S+@\S+\.\S+$/.test(email) || !name || !displayName) return json({ error: 'dados_invalidos' }, 400)
+
+  // Trial users can evaluate the Pro team features; paid limits include the account owner.
+  const planId = String(subscription.status === 'trialing' || subscription.plan === 'trial' ? 'pro' : subscription.plan)
+  const [{ data: plan, error: planError }, { count, error: countError }] = await Promise.all([
+    admin.from('plans').select('max_users').eq('id', planId).maybeSingle(),
+    admin.from('tenant_members').select('user_id', { count: 'exact', head: true }).eq('tenant_id', member.tenant_id)
+  ])
+  if (planError || !plan || countError || count === null) return json({ error: 'limite_indisponivel' }, 503)
+  const maxUsers = plan?.max_users == null ? null : Number(plan.max_users)
+  if (maxUsers !== null && count >= maxUsers) return json({ error: 'limite_de_usuarios', max_users: maxUsers, current_users: count }, 409)
 
   // Invite only creates analyst accounts; tenant managers cannot grant manager privileges.
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {

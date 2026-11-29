@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowRight, Bot, CalendarCheck, Eye, EyeOff, Lock, Mail, MessagesSquare } from 'lucide-react'
-import { IcLogo, InstagramIcon, MessengerIcon, WhatsAppIcon } from '@/components/brand'
+import { IcLogo, WhatsAppIcon } from '@/components/brand'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/input'
 import { homeByRole } from '@/components/layout/nav'
@@ -66,15 +66,15 @@ export function LoginPage() {
         <IcLogo inverted />
         <div className="relative">
           <h2 className="max-w-md text-4xl leading-tight font-bold tracking-tight">Todos os seus clientes. Uma só caixa de entrada.</h2>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">WhatsApp, Instagram e Messenger num só lugar, com agenda sincronizada ao Google e uma IA que atende e agenda por você.</p>
+          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-white/80">Atendimento pelo WhatsApp, com agenda sincronizada ao Google e uma IA que atende e agenda por você.</p>
           <div className="mt-8 grid max-w-md gap-3">
-            {[[MessagesSquare, 'Atendimento multicanal com vários atendentes'], [CalendarCheck, 'Agenda por profissional + Google Agenda'], [Bot, 'Assistente IA personalizado com a sua marca']].map(([Icon, text], i) => {
+            {[[MessagesSquare, 'Atendimento pelo WhatsApp com vários atendentes'], [CalendarCheck, 'Agenda por profissional + Google Agenda'], [Bot, 'Assistente IA personalizado com a sua marca']].map(([Icon, text], i) => {
               const I = Icon as typeof Bot
               return <div key={i} className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3 backdrop-blur"><I className="size-5 text-cyan-200" /><span className="text-sm font-medium">{text as string}</span></div>
             })}
           </div>
         </div>
-        <div className="relative flex items-center gap-3 text-white/70"><WhatsAppIcon className="size-5" /><InstagramIcon className="size-5" /><MessengerIcon className="size-5" /><span className="text-xs">© 2026 ItaCondo</span></div>
+        <div className="relative flex items-center gap-3 text-white/70"><WhatsAppIcon className="size-5" /><span className="text-xs">© 2026 ItaCondo</span></div>
       </div>
 
       <div className="app-drag flex flex-1 items-center justify-center p-6">

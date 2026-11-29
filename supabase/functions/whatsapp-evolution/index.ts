@@ -22,13 +22,18 @@ Deno.serve(async (req) => {
   })
   const { data: auth } = await userClient.auth.getUser()
   if (!auth.user) return json({ error: 'nao_autenticado' }, 401)
-  const { data: member } = await admin.from('tenant_members').select('tenant_id').eq('user_id', auth.user.id).maybeSingle()
+  const { data: member } = await admin.from('tenant_members').select('tenant_id,role').eq('user_id', auth.user.id).maybeSingle()
   if (!member?.tenant_id) return json({ error: 'empresa_nao_encontrada' }, 404)
 
   let body: { action?: string; phone?: string; text?: string; after?: number; media?: { base64?: string; mime?: string; fileName?: string; caption?: string; kind?: string } }
   try { body = await req.json() } catch { return json({ error: 'requisicao_invalida' }, 400) }
   const action = body.action
   if (!['start', 'state', 'logout', 'sendText', 'sendMedia', 'pull'].includes(action ?? '')) return json({ error: 'acao_invalida' }, 400)
+
+  const { data: subscription } = await admin.from('subscriptions').select('status,trial_ends_at,current_period_ends_at').eq('tenant_id', member.tenant_id).maybeSingle()
+  const expiry = subscription?.status === 'trialing' ? subscription.trial_ends_at : subscription?.current_period_ends_at
+  if (!subscription || !['active', 'trialing'].includes(String(subscription.status)) || (expiry && Date.parse(expiry) <= Date.now())) return json({ error: 'acesso_inativo' }, 403)
+  if (['start', 'logout'].includes(String(action)) && !['owner', 'manager'].includes(String(member.role))) return json({ error: 'sem_permissao' }, 403)
 
   if (action === 'pull') {
     const after = Number.isSafeInteger(body.after) && Number(body.after) >= 0 ? Number(body.after) : 0

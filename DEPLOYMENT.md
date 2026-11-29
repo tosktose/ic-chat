@@ -31,7 +31,7 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 
 ### WhatsApp pela Evolution API na web
 
-Em produção, as migrations de WhatsApp, sincronização, IA e equipe estão aplicadas. As funções `whatsapp-evolution` (v3), `whatsapp-evolution-hook` (v6) e `team-invite` (v2) estão ativas. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. O fluxo web está publicado, mas ainda falta validar envio e recebimento com um número de teste controlado. Para preparar outro ambiente, use:
+Em produção, as migrations de WhatsApp, sincronização, IA, equipe e planos estão aplicadas. As funções `whatsapp-evolution` (v4), `whatsapp-evolution-hook` (v7), `team-invite` (v3) e `ai-chat` (v6) estão ativas. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. A conexão por QR está disponível no navegador e no Windows. O site lê `evolution_url` e `evolution_api_key` do painel do Super Admin; uma instância é criada por empresa e o fluxo web aceita um número por empresa. A função de conexão exige uma assinatura ativa ou teste válido e restringe conectar/desconectar ao gerente ou dono. Falta validar envio e recebimento com um número de teste controlado. Para preparar outro ambiente, use:
 
 ```powershell
 supabase db push
@@ -42,9 +42,12 @@ supabase functions deploy team-invite
 
 Mantenha `evolution_url` e `evolution_api_key` preenchidos em **Admin → Configurações do sistema**. A instância `evolution_instance` continua exclusiva dos avisos do IC Chat; cada empresa ganha uma instância própria automaticamente. A Evolution precisa aceitar chamadas HTTPS de saída para o endpoint do Supabase.
 
+Os convites respeitam o limite de usuários do plano (Start 3, Pro 10 e Business sem limite configurado); o teste de 7 dias libera o limite do Pro. IA automática é liberada no teste, Pro e Business; Start não recebe respostas de IA. Instagram Direct, Messenger e API oficial da Meta continuam identificados como indisponíveis/em desenvolvimento.
+
 ### Cobrança e avisos
 
 - Os planos Start (R$ 79), Pro (R$ 149) e Business (R$ 299) estão ativos no banco e correspondem aos preços exibidos no site.
+- A migration `20261129112439_plan_entitlements.sql` alinha os textos dos planos e os créditos incluídos: Start 0, Pro 1.000 e Business 5.000 créditos de IA por mês. Os preços e limites de usuários/dispositivos não foram alterados.
 - `create-checkout` e `mp-webhook` estão ativos. O token configurado no Super Admin está em **modo de produção** e a assinatura do webhook está preenchida. Não faça teste de checkout com essa credencial; use credenciais e ambiente de teste do Mercado Pago antes de simular uma compra.
 - `resend_api_key` e `email_from` não estão configurados no painel do servidor. Avisos que dependem do Resend não podem ser considerados ativos até preencher e validar esses dois campos.
 

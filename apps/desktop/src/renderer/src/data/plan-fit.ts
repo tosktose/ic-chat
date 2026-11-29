@@ -14,7 +14,7 @@ export const PLAN_FIT: Record<string, PlanFit> = {
     ideal: 'Profissional autônomo ou equipe pequena, até 3 pessoas atendendo.',
     pros: [
       'Menor custo para sair do caderno e do WhatsApp no celular',
-      'Lembretes com confirmação, sinal por PIX e agendamento online inclusos',
+      'Agendamento online, contatos e funil sincronizados entre dispositivos',
       'Agenda, contatos e funil de vendas no mesmo lugar'
     ],
     cons: ['Sem o assistente de IA respondendo sozinho', 'Até 3 usuários']
@@ -26,18 +26,18 @@ export const PLAN_FIT: Record<string, PlanFit> = {
       'Relatórios por canal: você sabe de onde vêm os clientes',
       'Tudo do Start, com mais usuários'
     ],
-    cons: ['Para quem tem uma unidade só (várias unidades ficam no Business)']
+    cons: ['Até 10 usuários e 1.000 créditos de IA por mês']
   },
   business: {
-    ideal: 'Redes e empresas com mais de uma unidade ou equipe grande.',
-    pros: ['Várias unidades e usuários ampliados', 'Integrações e suporte prioritário', 'Tudo do Pro'],
-    cons: ['Investimento maior: só compensa com mais de uma unidade ou equipe grande']
+    ideal: 'Empresas com equipes maiores e maior volume de atendimento.',
+    pros: ['Usuários sem limite configurado', '5.000 créditos de IA por mês', 'Tudo do Pro'],
+    cons: ['Investimento maior: indicado para equipes e volumes maiores']
   }
 }
 
 /** Novidades em todos os planos (também usadas no texto da landing) */
 export const NEW_FEATURES = [
-  { key: 'lembretes', title: 'Lembrete que confirma sozinho', copy: 'O cliente recebe a mensagem 24h e 2h antes e responde 1 para confirmar ou 2 para remarcar. A agenda atualiza na hora.' },
+  { key: 'lembretes', title: 'Lembretes para os clientes', copy: 'No Windows, o app envia 24h e 2h antes e atualiza a agenda com a resposta. No navegador, revise a lista e envie cada lembrete com um clique.' },
   { key: 'pix', title: 'Sinal por PIX, sem taxa', copy: 'Gere o PIX copia e cola com o valor do sinal e o QR Code. O dinheiro cai direto na sua conta, sem intermediário.' },
   { key: 'agendar', title: 'Agendamento online 24h', copy: 'Um link para a bio do Instagram: o cliente escolhe serviço, profissional e horário livre sozinho.' },
   { key: 'retorno', title: 'Clientes de volta', copy: 'Mensagem de pós-atendimento e convite para quem sumiu há 60 dias. Cada cliente recebe uma vez por visita.' },

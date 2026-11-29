@@ -80,7 +80,7 @@ async function processEvent(admin: any, tenantId: string, eventId: number, item:
     admin.from('tenant_ai_settings').select('settings').eq('tenant_id', tenantId).maybeSingle(),
     admin.from('company_settings').select('data').eq('tenant_id', tenantId).maybeSingle(),
     admin.from('platform_secrets').select('key,value').in('key', ['openrouter_api_key', 'openrouter_model', 'openrouter_base_url', 'evolution_url', 'evolution_api_key']),
-    admin.from('subscriptions').select('status,trial_ends_at').eq('tenant_id', tenantId).maybeSingle()
+    admin.from('subscriptions').select('plan,status,trial_ends_at,current_period_ends_at').eq('tenant_id', tenantId).maybeSingle()
   ])
   const settings = asObj(aiRow?.settings)
   const cfg = asObj(settings.config) as AiConfig
@@ -91,7 +91,8 @@ async function processEvent(admin: any, tenantId: string, eventId: number, item:
   const bookingEnabled = asObj(asObj(company.automations).booking).enabled === true
   const secrets = Object.fromEntries((secretRows ?? []).map((r: { key: string; value: string }) => [r.key, r.value])) as Record<string, string>
 
-  if (!cfg.enabled || (subscription && !['active', 'trialing'].includes(subscription.status)) || (subscription?.status === 'trialing' && Date.parse(subscription.trial_ends_at) < Date.now())) {
+  const expiry = subscription?.status === 'trialing' ? subscription.trial_ends_at : subscription?.current_period_ends_at
+  if (!cfg.enabled || !subscription || !['active', 'trialing'].includes(subscription.status) || (expiry && Date.parse(expiry) <= Date.now()) || (subscription.status === 'active' && subscription.plan === 'start')) {
     await admin.from('whatsapp_events').update({ ai_processed_at: new Date().toISOString(), ai_claimed_at: null, ai_error: null }).eq('id', eventId)
     return
   }

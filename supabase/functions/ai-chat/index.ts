@@ -57,6 +57,13 @@ Deno.serve(async (req) => {
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { db: { schema: 'ic_chat' } })
 
+  const { data: subscription } = await admin.from('subscriptions')
+    .select('plan,status,trial_ends_at,current_period_ends_at').eq('tenant_id', tenantId).maybeSingle()
+  if (!subscription || !['active', 'trialing'].includes(String(subscription.status))) return json({ error: 'acesso_inativo' }, 403)
+  const expiry = subscription.status === 'trialing' ? subscription.trial_ends_at : subscription.current_period_ends_at
+  if (expiry && Date.parse(expiry) <= Date.now()) return json({ error: 'acesso_inativo' }, 403)
+  if (subscription.status === 'active' && subscription.plan === 'start') return json({ error: 'recurso_do_plano' }, 403)
+
   // Chave, modelo e endereço: o que o Super Admin preencheu em Configurações do sistema vale mais; os Secrets do Supabase são o reserva
   const { data: cfgRows } = await admin.from('platform_secrets').select('key, value').in('key', ['openrouter_api_key', 'openrouter_model', 'openrouter_base_url'])
   const cfg = Object.fromEntries((cfgRows ?? []).map((r: { key: string; value: string }) => [r.key, r.value]))

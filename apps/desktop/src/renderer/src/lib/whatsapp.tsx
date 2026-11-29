@@ -35,6 +35,23 @@ const blobToBase64 = (b: Blob) =>
     r.readAsDataURL(b)
   })
 
+const edgeMessages: Record<string, string> = {
+  evolution_nao_configurada: 'A Evolution API ainda não foi configurada pelo Super Admin.',
+  url_evolution_invalida: 'O endereço da Evolution API está inválido. Avise o suporte.',
+  evolution_indisponivel: 'Não foi possível falar com a Evolution API. Tente novamente em instantes.',
+  evolution_erro: 'A Evolution API não conseguiu concluir a conexão. Tente novamente.',
+  empresa_nao_encontrada: 'Esta conta ainda não está vinculada a uma empresa.',
+  sem_permissao: 'Somente o gerente da empresa pode conectar ou desconectar o WhatsApp.',
+  acesso_inativo: 'A assinatura da empresa não está ativa.',
+  nao_autenticado: 'Sua sessão expirou. Entre novamente para conectar o WhatsApp.'
+}
+
+async function evolutionError(error: unknown): Promise<Error> {
+  let code = ''
+  try { code = (await (error as { context?: Response }).context?.clone().json())?.error ?? '' } catch { /* resposta sem corpo JSON */ }
+  return new Error(edgeMessages[code] ?? (error instanceof Error ? error.message : 'Falha na integração com a Evolution API.'))
+}
+
 export function WhatsAppProvider({ children }: { children: ReactNode }) {
   const api = window.icchat?.wa
   const { session } = useAuth()
@@ -156,7 +173,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         if (!api) {
           if (!webAvailable || !session) throw new Error('Entre na sua conta para conectar o WhatsApp pela web')
           const { data, error } = await supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'start' } })
-          if (error) throw new Error(error.message)
+          if (error) throw await evolutionError(error)
           setState(data as WaStateDTO)
           return
         }
@@ -166,7 +183,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         if (!api) {
           const { data, error } = await supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'logout' } })
-          if (error) throw new Error(error.message)
+          if (error) throw await evolutionError(error)
           setState(data as WaStateDTO)
           return
         }
@@ -176,7 +193,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         if (!api) {
           if (!webAvailable || !session) throw new Error('WhatsApp indisponível: entre na sua conta')
           const { data, error } = await supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'sendText', phone, text } })
-          if (error) throw new Error(error.message)
+          if (error) throw await evolutionError(error)
           return String(data.id)
         }
         const r = await api.sendText(conv.waJid ?? phone, text)
@@ -193,7 +210,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
               caption: media.caption, kind: media.kind
             } }
           })
-          if (error) throw new Error(error.message)
+          if (error) throw await evolutionError(error)
           return String(data.id)
         }
         const r = await api.sendMedia(conv.waJid ?? phone, {

@@ -127,8 +127,8 @@ export function LandingPage() {
         <dl className="mx-auto grid max-w-[1320px] grid-cols-2 lg:grid-cols-4">
           {[
             ['7 dias', 'para testar tudo, sem cartão de crédito'],
-            ['WhatsApp e Instagram', 'conversas e contatos em uma só caixa'],
-            ['IA ativa', 'responde automaticamente enquanto o IC Chat está aberto'],
+            ['WhatsApp', 'conversas e contatos em uma só caixa'],
+            ['IA ativa', 'responde automaticamente pelo WhatsApp quando ativada'],
             ['LGPD', 'dados separados por empresa e acesso por equipe']
           ].map(([t, d], i) => (
             <div key={t} className={`flex flex-col gap-1.5 px-5 py-8 sm:px-8 sm:py-10 ${i % 2 ? 'border-l border-[var(--lp-line)]' : ''} ${i === 2 ? 'border-t border-[var(--lp-line)] lg:border-t-0 lg:border-l' : ''} ${i === 3 ? 'border-t border-[var(--lp-line)] lg:border-t-0' : ''}`}>

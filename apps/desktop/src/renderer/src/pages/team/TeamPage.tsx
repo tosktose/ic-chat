@@ -114,7 +114,18 @@ export function TeamPage() {
       <NewUserDialog open={open} onOpenChange={setOpen} fixedCompany={company.name} roles={['analista']} onCreate={async (user) => {
         if (!supabase) throw new Error('Serviço de autenticação indisponível.')
         const { error } = await supabase.functions.invoke('team-invite', { body: { email: user.email, name: user.name, displayName: user.displayName } })
-        if (error) throw new Error(error.message)
+        if (error) {
+          let code = ''
+          try { code = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* resposta sem JSON */ }
+          const messages: Record<string, string> = {
+            limite_de_usuarios: 'Este plano atingiu o limite de usuários. Faça upgrade para convidar mais pessoas.',
+            acesso_inativo: 'A assinatura não está ativa. Regularize o plano para convidar usuários.',
+            sem_permissao: 'Somente gerentes podem convidar usuários.',
+            email_ja_cadastrado: 'Este e-mail já tem uma conta no IC Chat.',
+            convite_nao_enviado: 'Não foi possível enviar o convite. Verifique o e-mail e tente novamente.'
+          }
+          throw new Error(messages[code] ?? error.message)
+        }
         window.dispatchEvent(new Event('icchat:team-refresh'))
       }} />
       <UserDetailSheet user={detail} onClose={() => setDetail(null)} />

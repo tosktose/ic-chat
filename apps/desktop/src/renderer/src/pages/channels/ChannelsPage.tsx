@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, Loader2, Plus, QrCode, RefreshCw, ShieldAlert, ShieldCheck, Smartphone, Unplug } from 'lucide-react'
+import { Loader2, Plus, QrCode, RefreshCw, ShieldAlert, Smartphone, Unplug } from 'lucide-react'
 import { toast } from 'sonner'
 import { ChannelBadge, GoogleIcon } from '@/components/brand'
 import { Page } from '@/components/layout/Page'
@@ -15,22 +15,19 @@ import { GoogleCalendarDialog } from '@/components/GoogleCalendarDialog'
 import { useWhatsApp } from '@/lib/whatsapp'
 import { formatPhone } from '@/lib/utils'
 
-const desktopDownloadUrl = import.meta.env.VITE_ICCHAT_DESKTOP_DOWNLOAD_URL
-
 export function ChannelsPage() {
   const { professionals, info } = useCompany()
   const google = useGoogle()
-  // Estado da conexão por QR (no sistema real vem do Core/Baileys em tempo real)
+  // O navegador usa a Evolution API por empresa; o Windows usa a conexão local.
   const real = useWhatsApp()
   const [demoWa, setDemoWa] = useState<'conectado' | 'reconectando' | 'desconectado'>(isWebApp ? 'desconectado' : 'conectado')
-  // No app instalado o estado vem do WhatsApp de verdade; no navegador, demonstração
   const wa: 'conectado' | 'reconectando' | 'desconectado' = real.available
     ? real.state.status === 'conectado'
       ? 'conectado'
       : real.state.status === 'desconectado'
         ? 'desconectado'
         : 'reconectando'
-    : demoWa
+    : isWebApp ? 'desconectado' : demoWa
   const setWa = setDemoWa
   const waNumber = real.available && real.state.me ? formatPhone(real.state.me.phone) : info.phone
   const [confirmOff, setConfirmOff] = useState(false)
@@ -53,20 +50,17 @@ export function ChannelsPage() {
               <p className="mt-1 text-[13px] text-muted">Use o número que você já tem. Conecta em segundos, escaneando o QR Code no celular.</p>
             </div>
           </div>
-          {isWebApp && !real.available ? (
-            <div className="mx-5 rounded-xl border border-dashed border-border-strong bg-surface-2 p-4 text-[13px] leading-6 text-muted">
-              <b className="text-foreground">Disponível no aplicativo para Windows.</b> A conexão por QR Code roda no computador da empresa. Instale o app, entre com esta mesma conta e conecte o número por lá.
-            </div>
-          ) : (
           <div className="mx-5 flex items-center gap-3 rounded-xl border border-border p-3">
             <span className="relative flex size-2.5">
               {wa === 'conectado' && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />}
               <span className={cn('relative inline-flex size-2.5 rounded-full', wa === 'conectado' ? 'bg-success' : wa === 'reconectando' ? 'bg-warning' : 'bg-danger')} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-semibold">{real.available && !real.state.me ? 'Nenhum número conectado' : `${waNumber} · ${info.name}`}</p>
+              <p className="truncate text-[13.5px] font-semibold">{real.available && real.state.me ? `${waNumber} · ${info.name}` : wa === 'conectado' ? `${waNumber} · ${info.name}` : 'Nenhum número conectado'}</p>
               <p className="text-xs text-muted">
-                {wa === 'conectado'
+                {isWebApp && !real.available
+                  ? 'Entre na sua conta para iniciar uma conexão real.'
+                  : wa === 'conectado'
                   ? real.available ? 'Conectado · recebendo e enviando mensagens' : 'Conectado · última mensagem há 1 min'
                   : wa === 'reconectando'
                     ? real.state.status === 'qr' ? 'Aguardando leitura do QR Code' : 'Conectando…'
@@ -101,21 +95,14 @@ export function ChannelsPage() {
               </>
             )}
           </div>
-          )}
           <div className="m-5 mt-3 flex gap-2.5 rounded-xl bg-warning-soft p-3 text-[12.5px] text-warning">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
             <p>Este método não é oficial da Meta. Envio em massa ou para quem não tem seu número salvo pode causar <b>bloqueio do número</b>. O IC Chat limita o ritmo de envio para proteger você.</p>
           </div>
           <div className="mt-auto border-t border-border p-4">
-            {isWebApp && !real.available ? desktopDownloadUrl ? (
-              <a href={desktopDownloadUrl} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-surface-2">
-                <ArrowDownToLine className="size-4" /> Baixar aplicativo para Windows
-              </a>
-            ) : (
-              <p className="text-center text-xs text-muted">Conecte seu WhatsApp pelo aplicativo para Windows.</p>
-            ) : (
-              <Button variant="outline" className="w-full" onClick={() => setQrOpen(true)}><Plus /> Conectar outro número</Button>
-            )}
+            {wa === 'conectado'
+              ? <p className="text-center text-xs text-muted">Um número de WhatsApp conectado por empresa.</p>
+              : <Button variant="outline" className="w-full" onClick={() => setQrOpen(true)}><Plus /> Conectar WhatsApp pelo QR Code</Button>}
           </div>
         </Card>
 
@@ -126,18 +113,11 @@ export function ChannelsPage() {
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">WhatsApp Oficial (API da Meta)</p>
-                <Badge tone="success"><ShieldCheck /> Oficial</Badge>
+                <Badge tone="neutral">Em desenvolvimento</Badge>
               </div>
-              <p className="mt-1 text-[13px] text-muted">Sem risco de bloqueio, com templates aprovados e selo de empresa. Exige CNPJ e conta Meta Business.</p>
+              <p className="mt-1 text-[13px] text-muted">A integração oficial ainda não está disponível no IC Chat. Para conectar agora, use o WhatsApp via QR Code com a Evolution API configurada pelo Super Admin.</p>
             </div>
           </div>
-          <ul className="mx-5 flex flex-col gap-2 text-[13px]">
-            {['Respostas em até 24h: grátis', 'Lembretes e campanhas com templates (cobrados pela Meta)', 'Pode continuar usando o app WhatsApp Business no celular'].map((t) => (
-              <li key={t} className="flex items-center gap-2 text-muted">
-                <span className="size-1.5 rounded-full bg-success" /> {t}
-              </li>
-            ))}
-          </ul>
           <div className="mt-auto border-t border-border p-4 pt-4">
             <Button className="w-full" disabled title="A conexão da API Oficial ainda não está disponível no IC Chat.">Integração em desenvolvimento</Button>
           </div>
@@ -275,7 +255,7 @@ function QrDialog({
           <Button variant="ghost" className="mr-auto" onClick={() => setMode(mode === 'qr' ? 'codigo' : 'qr')}>
             {mode === 'qr' ? <><Smartphone /> Conectar com código de 8 dígitos</> : <><QrCode /> Voltar para o QR Code</>}
           </Button>
-        </> : real ? null : <p className="text-sm text-muted">A conexão real está disponível no aplicativo para Windows.</p>
+        </> : real ? <p className="text-sm text-muted">Entre na sua conta e confirme a configuração da Evolution API para gerar um QR Code real.</p> : null
       }
     >
       {mode === 'codigo' ? (
@@ -325,7 +305,7 @@ function QrDialog({
                 {real.state.status === 'conectado' ? 'Conectado!' : 'Gerando QR Code…'}
               </div>
             )
-          ) : <p className="p-4 text-center text-xs text-slate-600">Use o aplicativo para Windows para gerar um QR Code real.</p>}
+          ) : <p className="p-4 text-center text-xs text-slate-600">Entre na sua conta para gerar um QR Code real neste navegador.</p>}
           <div className="absolute top-1/2 left-1/2 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white shadow">
             <ChannelBadge kind="whatsapp" size={34} className="ring-0" />
           </div>

@@ -25,9 +25,9 @@ export function discountedPlanPrice(plan: Pick<PublicPlan, 'price' | 'discount_t
 
 /** Valores padrão (só usados se o banco não responder). O preço cobrado de verdade é o da tabela `plans`, lido pelo servidor. */
 export const PLAN_FALLBACK: PublicPlan[] = [
-  { id: 'start', name: 'Start', price: 79, summary: 'Para organizar o atendimento e não perder nenhum contato.', features: ['Até 3 usuários', 'Caixa de entrada e contatos', 'Funil de vendas', 'Agenda e relatórios essenciais'] },
-  { id: 'pro', name: 'Pro', price: 149, recommended: true, summary: 'Para equipes que querem automatizar e acompanhar resultados.', features: ['Até 10 usuários', 'Tudo do Start', 'Assistente IA e automações', 'Relatórios por canal e conversão'] },
-  { id: 'business', name: 'Business', price: 299, summary: 'Para operações em crescimento e mais de uma unidade.', features: ['Usuários ampliados', 'Tudo do Pro', 'Múltiplas unidades', 'Integrações e suporte prioritário'] }
+  { id: 'start', name: 'Start', price: 79, summary: 'Para organizar o atendimento e não perder nenhum contato.', features: ['Até 3 usuários', 'Caixa de entrada e contatos', 'Funil de vendas', 'Agenda e relatórios essenciais', 'Sem respostas automáticas por IA'] },
+  { id: 'pro', name: 'Pro', price: 149, recommended: true, summary: 'Para equipes que querem automatizar e acompanhar resultados.', features: ['Até 10 usuários', 'Tudo do Start', 'Assistente IA e automações', '1.000 créditos de IA por mês', 'Relatórios por canal e conversão'] },
+  { id: 'business', name: 'Business', price: 299, summary: 'Para empresas com equipes maiores e mais volume de atendimento.', features: ['Usuários sem limite configurado', 'Tudo do Pro', '5.000 créditos de IA por mês'] }
 ]
 
 const messages: Record<string, string> = {

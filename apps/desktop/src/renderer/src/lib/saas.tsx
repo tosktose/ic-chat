@@ -34,9 +34,9 @@ export interface PlanDef {
 }
 
 const plans: PlanDef[] = useRemoteAdminData ? [] : [
-  { name: 'Start', price: 149, mode: 'Local (SQLite)', pcs: 3, users: 3, features: ['1 WhatsApp (QR Code)', 'Atendimento multiusuário', 'Agenda + Google Agenda', 'Lembretes automáticos'] },
-  { name: 'Pro', price: 299, mode: 'Local ou Nuvem', pcs: 10, users: 10, highlight: true, features: ['Tudo do Start', 'WhatsApp Oficial (API Meta)', 'Assistente IA (chave do cliente)', 'Kanban IA', 'Painel do gerente e relatórios'] },
-  { name: 'Business', price: 599, mode: 'Nuvem (Supabase)', pcs: null, users: null, features: ['Tudo do Pro', 'Instagram e Messenger', 'Várias unidades', 'API e webhooks', 'Suporte prioritário'] }
+  { name: 'Start', price: 79, mode: 'Nuvem (Supabase)', pcs: 3, users: 3, features: ['1 WhatsApp conectado por QR Code', 'Até 3 usuários', 'Agenda, contatos e funil', 'Sem respostas automáticas por IA'] },
+  { name: 'Pro', price: 149, mode: 'Nuvem (Supabase)', pcs: 10, users: 10, highlight: true, features: ['Tudo do Start', 'Até 10 usuários', 'Assistente IA', '1.000 créditos de IA por mês'] },
+  { name: 'Business', price: 299, mode: 'Nuvem (Supabase)', pcs: 50, users: null, features: ['Tudo do Pro', 'Usuários sem limite configurado', '5.000 créditos de IA por mês'] }
 ]
 
 const fmt = (d: Date) => d.toLocaleDateString('pt-BR')
