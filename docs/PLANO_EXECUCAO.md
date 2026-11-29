@@ -3,6 +3,8 @@
 Regra de trabalho: **uma fase por vez, cada item só vira ✅ depois de testado de verdade** (navegador + `npm run test:e2e`).
 Este arquivo é o registro. Detalhes de cada rodada em `REGISTRO.md`. Prints de cada tela em `docs/qa/`.
 
+> **Revalidação de 28/11/2026:** as fases abaixo preservam o histórico de outubro e não refletem a publicação atual em todos os itens. O estado de produção e as pendências confirmadas agora estão em [DEPLOYMENT.md](../DEPLOYMENT.md). Pendências prioritárias: (1) fazer teste autenticado da Evolution na web com número autorizado; (2) corrigir o domínio raiz `icchat.com.br` usando um inventário completo de DNS para preservar e-mail e outros serviços; (3) rodar um pagamento de teste no Mercado Pago e conferir a ativação de plano/licença; (4) validar login, criação de conta, isolamento entre empresas e sincronização web/Windows com contas de teste reais. O cartão da API Oficial da Meta foi desativado como fluxo de conexão até haver integração real.
+
 ## Fase 1 — Segurança (front-end e Vercel) ✅
 - [x] 1.1 Login do Google sem token na URL (PKCE)
 - [x] 1.2 Cabeçalhos de segurança na Vercel (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)

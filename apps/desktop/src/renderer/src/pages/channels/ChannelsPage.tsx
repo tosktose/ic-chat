@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, ExternalLink, Loader2, Info, Plus, QrCode, RefreshCw, ShieldAlert, ShieldCheck, Smartphone, Unplug } from 'lucide-react'
+import { ArrowDownToLine, Loader2, Plus, QrCode, RefreshCw, ShieldAlert, ShieldCheck, Smartphone, Unplug } from 'lucide-react'
 import { toast } from 'sonner'
 import { ChannelBadge, GoogleIcon } from '@/components/brand'
 import { Page } from '@/components/layout/Page'
@@ -34,10 +34,8 @@ export function ChannelsPage() {
   const setWa = setDemoWa
   const waNumber = real.available && real.state.me ? formatPhone(real.state.me.phone) : info.phone
   const [confirmOff, setConfirmOff] = useState(false)
-  const [official, setOfficial] = useState<{ phoneId: string } | null>(null)
   const [googleOpen, setGoogleOpen] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
-  const [officialOpen, setOfficialOpen] = useState(false)
 
   return (
     <Page title="Canais" description="Conecte os canais por onde seus clientes falam com você.">
@@ -141,14 +139,7 @@ export function ChannelsPage() {
             ))}
           </ul>
           <div className="mt-auto border-t border-border p-4 pt-4">
-            {official ? (
-              <div className="flex items-center gap-2">
-                <Badge tone="success" size="md"><ShieldCheck /> Conectado · ID {official.phoneId}</Badge>
-                <Button variant="ghost" size="sm" className="ml-auto text-danger" onClick={() => { setOfficial(null); toast.success('WhatsApp Oficial desconectado') }}>Desconectar</Button>
-              </div>
-            ) : (
-              <Button className="w-full" disabled={isWebApp} title={isWebApp ? 'A ligação com a API oficial da Meta é feita com o suporte' : undefined} onClick={() => setOfficialOpen(true)}>{isWebApp ? 'Em breve nesta versão' : 'Conectar WhatsApp Oficial'}</Button>
-            )}
+            <Button className="w-full" disabled title="A conexão da API Oficial ainda não está disponível no IC Chat.">Integração em desenvolvimento</Button>
           </div>
         </Card>
       </div>
@@ -191,15 +182,6 @@ export function ChannelsPage() {
         open={qrOpen}
         onOpenChange={setQrOpen}
         real={real.available ? real : undefined}
-      />
-      <OfficialDialog
-        open={officialOpen}
-        onOpenChange={setOfficialOpen}
-        onConnected={(phoneId) => {
-          setOfficial({ phoneId })
-          setOfficialOpen(false)
-          toast.success('WhatsApp Oficial conectado', { description: `Número ${phoneId}` })
-        }}
       />
       <Dialog
         open={confirmOff}
@@ -366,65 +348,6 @@ function QrDialog({
         </ol>
       </div>
       )}
-    </Dialog>
-  )
-}
-
-function OfficialDialog({ open, onOpenChange, onConnected }: { open: boolean; onOpenChange: (v: boolean) => void; onConnected: (phoneId: string) => void }) {
-  const [token, setToken] = useState('')
-  const [phoneId, setPhoneId] = useState('')
-  const [waba, setWaba] = useState('')
-  const [testing, setTesting] = useState(false)
-  const valid = token.trim().length > 20 && /^\d{6,}$/.test(phoneId.trim()) && /^\d{6,}$/.test(waba.trim())
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Conectar WhatsApp Oficial"
-      description="Cole os dados do seu app na Meta for Developers."
-      footer={
-        <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button
-            disabled={!valid || testing}
-            onClick={() => {
-              setTesting(true)
-              setTimeout(() => {
-                setTesting(false)
-                onConnected(phoneId.trim())
-              }, 1500)
-            }}
-          >
-            {testing ? <Loader2 className="animate-spin" /> : null} Testar e conectar
-          </Button>
-        </>
-      }
-    >
-      <div className="mb-4 flex gap-2.5 rounded-xl bg-primary-soft p-3 text-[12.5px] text-primary">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        <p>
-          É necessário ter <b>CNPJ</b> e uma conta no <b>Meta Business</b> verificada.{' '}
-          <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold underline">
-            Ver passo a passo <ExternalLink className="size-3" />
-          </a>
-        </p>
-      </div>
-      <div className="flex flex-col gap-4">
-        <Field label="Token de acesso permanente" hint="Gerado em Usuários do sistema no Meta Business">
-          <Input type="password" placeholder="EAAG…" value={token} onChange={(e) => setToken(e.target.value)} />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="ID do número (Phone Number ID)">
-            <Input placeholder="1234567890" value={phoneId} onChange={(e) => setPhoneId(e.target.value)} />
-          </Field>
-          <Field label="ID da conta (WABA ID)">
-            <Input placeholder="9876543210" value={waba} onChange={(e) => setWaba(e.target.value)} />
-          </Field>
-        </div>
-        <Field label="URL do webhook (copie para a Meta)">
-          <Input readOnly value="https://hooks.icchat.itacondo.com.br/wa/studio-bella" icon={<QrCode />} />
-        </Field>
-      </div>
     </Dialog>
   )
 }

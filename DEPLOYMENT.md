@@ -10,11 +10,12 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 - URL pretendida da aplicação: `https://www.icchat.com.br`
 - Schema próprio no Supabase: `ic_chat`
 
-### Situação observada em 29/11/2026
+### Situação observada em 28/11/2026 (horário de São Paulo)
 
 - O painel confirma que `ic-chat` publica automaticamente a branch `codex/supabase-vercel-setup`, com `npm run build:web` e saída `apps/desktop/out/web`.
-- O deployment de produção atual é o commit `eaff54f`; as alterações preparadas ainda não foram publicadas.
-- `https://www.icchat.com.br` responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
+- O deployment de produção atual é o commit `ccc629b` (`fix(web): remove unsupported apex redirect rule`), publicado com sucesso.
+- `https://www.icchat.com.br` abre a landing page publicada e responde pelo Cloudflare Pages (`ic-chat.pages.dev`).
+- O log do deploy confirma 28 regras de redirecionamento e 4 regras de cabeçalho válidas, sem a regra absoluta inválida para o domínio raiz.
 - `https://icchat.com.br` responde `402 DEPLOYMENT_DISABLED` pela Vercel. O domínio raiz precisa voltar a redirecionar para `www` ou ser direcionado ao Pages.
 - Os nameservers atuais são `dns1.kinghost.com.br` e `dns2.kinghost.com.br`; o assistente do Cloudflare exige transferir o DNS para a Cloudflare antes de anexar o domínio raiz ao Pages. Preserve/recrie os registros existentes (especialmente e-mail) antes de qualquer troca de nameservers.
 
@@ -30,7 +31,7 @@ Este guia descreve a publicação web do IC Chat usando Supabase, GitHub e Cloud
 
 ### WhatsApp pela Evolution API na web
 
-Em produção, as migrations de WhatsApp, sincronização, IA e equipe já estão aplicadas. As funções `whatsapp-evolution` (v3), `whatsapp-evolution-hook` (v6) e `team-invite` (v2) estão ativas. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. Para preparar outro ambiente, use:
+Em produção, as migrations de WhatsApp, sincronização, IA e equipe estão aplicadas. As funções `whatsapp-evolution` (v3), `whatsapp-evolution-hook` (v6) e `team-invite` (v2) estão ativas. A função de webhook não usa JWT do usuário porque é chamada pela Evolution; ela autentica cada evento com um token aleatório exclusivo por empresa. O fluxo web está publicado, mas ainda falta validar envio e recebimento com um número de teste controlado. Para preparar outro ambiente, use:
 
 ```powershell
 supabase db push
@@ -40,6 +41,12 @@ supabase functions deploy team-invite
 ```
 
 Mantenha `evolution_url` e `evolution_api_key` preenchidos em **Admin → Configurações do sistema**. A instância `evolution_instance` continua exclusiva dos avisos do IC Chat; cada empresa ganha uma instância própria automaticamente. A Evolution precisa aceitar chamadas HTTPS de saída para o endpoint do Supabase.
+
+### Cobrança e avisos
+
+- Os planos Start (R$ 79), Pro (R$ 149) e Business (R$ 299) estão ativos no banco e correspondem aos preços exibidos no site.
+- `create-checkout` e `mp-webhook` estão ativos. O token configurado no Super Admin está em **modo de produção** e a assinatura do webhook está preenchida. Não faça teste de checkout com essa credencial; use credenciais e ambiente de teste do Mercado Pago antes de simular uma compra.
+- `resend_api_key` e `email_from` não estão configurados no painel do servidor. Avisos que dependem do Resend não podem ser considerados ativos até preencher e validar esses dois campos.
 
 ### Afiliados
 

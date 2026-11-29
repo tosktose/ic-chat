@@ -93,7 +93,7 @@ test.describe('Canais', () => {
     await expect(page.getByText('Disponível no aplicativo para Windows')).toHaveCount(0)
     await expect(page.getByText('última mensagem há 1 min')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Conectar' }).first()).toBeEnabled()
-    await expect(page.getByRole('button', { name: /Em breve nesta versão/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Integração em desenvolvimento/ })).toBeDisabled()
   })
 })
 

@@ -21,6 +21,23 @@ export async function mockBackend(page: Page, opts: { email?: string; seed?: Par
 
   const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
 
+  // Não deixe os testes com sessão falsa chamarem Edge Functions do Supabase real.
+  // Os testes que precisam de uma função registram uma rota específica depois desta.
+  await page.route('**/functions/v1/**', async (route) => {
+    const url = new URL(route.request().url())
+    const action = (route.request().postDataJSON() as { action?: string } | undefined)?.action
+    let body: unknown = { error: 'edge_function_not_mocked' }
+    let status = 501
+    if (url.pathname.endsWith('/whatsapp-evolution') && action === 'state') {
+      body = { status: 'desconectado' }
+      status = 200
+    } else if (url.pathname.endsWith('/whatsapp-evolution') && action === 'pull') {
+      body = { messages: [], cursor: 0 }
+      status = 200
+    }
+    return route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  })
+
   await page.route('**/rest/v1/rpc/ensure_tenant_for_current_user', (r) => json(r, 't-1'))
   await page.route('**/rest/v1/*', async (route) => {
     const url = new URL(route.request().url())
