@@ -1,0 +1,49 @@
+.landing-mascot-dock {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+}
+
+body:has([data-cookie-banner]) .landing-mascot-dock {
+  visibility: hidden;
+}
+
+.landing-mascot-sprite {
+  display: block;
+  height: 100%;
+  aspect-ratio: 192 / 208;
+  background-size: 1000% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.landing-mascot-idle {
+  animation: icchat-mascot-idle 4.5s step-end;
+}
+
+.landing-mascot-wave,
+.landing-mascot-launcher:hover .landing-mascot-sprite,
+.landing-mascot-launcher:focus-visible .landing-mascot-sprite {
+  animation: icchat-mascot-wave 1.2s step-end;
+}
+
+/* The atlas has six idle frames followed by four greeting frames. */
+@keyframes icchat-mascot-idle {
+  0%, 28%, 100% { background-position-x: 0%; }
+  22% { background-position-x: 11.111111%; }
+  44% { background-position-x: 22.222222%; }
+  56% { background-position-x: 33.333333%; }
+  72% { background-position-x: 44.444444%; }
+  92% { background-position-x: 55.555556%; }
+}
+
+@keyframes icchat-mascot-wave {
+  0% { background-position-x: 66.666667%; }
+  20%, 64% { background-position-x: 77.777778%; }
+  42% { background-position-x: 88.888889%; }
+  84% { background-position-x: 100%; }
+  100% { background-position-x: 0%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-mascot-dock .landing-mascot-sprite { animation: none; }
+}

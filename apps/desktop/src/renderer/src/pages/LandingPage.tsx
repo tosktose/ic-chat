@@ -10,6 +10,7 @@ import { discountedPlanPrice } from '@/lib/billing'
 import { NEW_FEATURES, PLAN_FIT } from '@/data/plan-fit'
 import { HeroProduct } from './landing/HeroProduct'
 import { FeatureStory } from './landing/FeatureStory'
+import { LandingMascot } from './landing/LandingMascot'
 
 const NEW_ICONS = { lembretes: BellRing, pix: QrCode, agendar: CalendarCheck, retorno: HeartHandshake, resumo: BarChart3 } as const
 
@@ -62,6 +63,7 @@ export function LandingPage() {
       className="lp fixed inset-0 overflow-x-hidden overflow-y-auto"
       style={{ colorScheme: 'light' }}
     >
+      <LandingMascot supportEmail={contact.support_email} />
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
         <div data-scrolled={scrolled || menuOpen} className="lp-header-bar mx-auto data-[scrolled=true]:backdrop-blur-xl data-[scrolled=true]:backdrop-saturate-150 flex h-14 max-w-[1320px] items-center justify-between rounded-2xl pr-2 pl-3 sm:pl-4">
           <Link to="/" aria-label="IC Chat, início" className="shrink-0"><img src={logo} alt="IC Chat" className="h-8 w-auto sm:h-9" /></Link>
