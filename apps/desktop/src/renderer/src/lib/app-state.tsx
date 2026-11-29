@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { appointments as seedAppointments, sessionUsers, type Appointment, type Role, type User } from '@/data/mock'
-import { isSuperAdmin, useAuth } from '@/lib/auth'
+import { useAuth } from '@/lib/auth'
 import { isWebApp, supabase } from '@/lib/supabase'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { clearKey, saveKey, storedKey, validateLicense, type LicenseReason, type LicenseResult } from '@/lib/license'
@@ -102,14 +102,14 @@ export function rowToAppointment(row: any): Appointment {
   } as Appointment
 }
 
-function roleForSession(session: ReturnType<typeof useAuth>['session']): Role {
-  if (isSuperAdmin(session)) return 'superadmin'
-  const raw = session?.user.app_metadata?.role ?? session?.user.user_metadata?.role
+function roleForSession(session: ReturnType<typeof useAuth>['session'], isPlatformAdmin: boolean, tenantRole: string | null): Role {
+  if (isPlatformAdmin) return 'superadmin'
+  const raw = tenantRole ?? session?.user.app_metadata?.role
   return raw === 'agent' || raw === 'analyst' || raw === 'analista' ? 'analista' : 'gerente'
 }
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const { session } = useAuth()
+  const { session, isPlatformAdmin, tenantRole, loading: authLoading } = useAuth()
   const tenantIdRef = useRef<string | undefined>(undefined)
   const [license, setLicense] = useState<LicenseInfo>(() =>
     isWebApp
@@ -128,7 +128,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }
   // Web: o plano vem da assinatura real da empresa no banco (teste de 7 dias, ativa, pendente...)
   useEffect(() => {
-    if (!isWebApp || !supabase || !session || isSuperAdmin(session)) return
+    if (!isWebApp || !supabase || !session || authLoading || isPlatformAdmin) return
     let alive = true
     void supabase.schema('ic_chat').from('subscriptions').select('plan, status, trial_ends_at, current_period_ends_at').maybeSingle().then(({ data }) => {
       if (!alive || !data) return
@@ -142,7 +142,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setLicense((l) => ({ ...l, state, plan, daysLeft: days, expiresAt: end.toLocaleDateString('pt-BR'), lastCheck: 'agora' }))
     })
     return () => { alive = false }
-  }, [session])
+  }, [session, authLoading, isPlatformAdmin])
 
   // Desktop: confere a licença ao abrir e a cada 12 horas (inadimplente é bloqueado na próxima conferência)
   useEffect(() => {
@@ -295,7 +295,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   })
   const [apptDialog, setApptDialog] = useState<{ open: boolean; contactId?: string }>({ open: false })
   const [role, setRole] = useState<Role>(() => {
-    if (isWebApp) return isSuperAdmin(session) ? 'superadmin' : 'gerente'
+    if (isWebApp) return 'gerente'
     try {
       const r = localStorage.getItem('icchat.role') as Role | null
       return r && r in sessionUsers ? r : 'gerente'
@@ -304,7 +304,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }
   })
 
-  const activeRole = session?.user ? roleForSession(session) : role
+  const activeRole = session?.user ? roleForSession(session, isPlatformAdmin, tenantRole) : role
   const activeUserId = session?.user.id ?? sessionUsers[activeRole].id
   const resolveUser = <U extends User | undefined>(u: U): U => {
     if (!u) return u

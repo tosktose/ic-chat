@@ -20,6 +20,7 @@ const STORAGE_KEY = 'sb-umnoiivuntnvsxkysvrr-auth-token'
 /** Finge uma sessão do Supabase (sem rede) para testar o que a interface mostra para cada conta. */
 export async function fakeSession(page: Page, email: string) {
   await page.route('**/rest/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+  await page.route('**/rest/v1/rpc/is_platform_admin', (r) => r.fulfill({ status: 200, json: email === 'superadmin@itacondo.com.br' }))
   await page.route('**/auth/v1/user*', (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'u-1', email, aud: 'authenticated', app_metadata: {}, user_metadata: {} }) })
   )

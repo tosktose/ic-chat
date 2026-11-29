@@ -10,6 +10,8 @@ import { discountedPlanPrice } from '@/lib/billing'
 import { NEW_FEATURES, PLAN_FIT } from '@/data/plan-fit'
 import { HeroProduct } from './landing/HeroProduct'
 import { FeatureStory } from './landing/FeatureStory'
+import { LandingMascot } from './landing/LandingMascot'
+import { InstallPwa } from '@/components/InstallPwa'
 
 const NEW_ICONS = { lembretes: BellRing, pix: QrCode, agendar: CalendarCheck, retorno: HeartHandshake, resumo: BarChart3 } as const
 
@@ -62,6 +64,7 @@ export function LandingPage() {
       className="lp fixed inset-0 overflow-x-hidden overflow-y-auto"
       style={{ colorScheme: 'light' }}
     >
+      <LandingMascot supportEmail={contact.support_email} />
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
         <div data-scrolled={scrolled || menuOpen} className="lp-header-bar mx-auto data-[scrolled=true]:backdrop-blur-xl data-[scrolled=true]:backdrop-saturate-150 flex h-14 max-w-[1320px] items-center justify-between rounded-2xl pr-2 pl-3 sm:pl-4">
           <Link to="/" aria-label="IC Chat, início" className="shrink-0"><img src={logo} alt="IC Chat" className="h-8 w-auto sm:h-9" /></Link>
@@ -249,7 +252,10 @@ export function LandingPage() {
                 <h3 className="mt-8 text-[28px] font-semibold tracking-[-0.035em]">Versão online</h3>
                 <p className="mt-2 max-w-sm text-[15px] leading-7 text-[var(--lp-ink-2)]">Crie sua conta e comece agora, de qualquer lugar. Nada para instalar, sempre atualizado.</p>
               </div>
-              <Link to="/cadastro" className="lp-btn lp-btn-ink mt-10 h-12 w-fit px-6 text-sm">Criar conta grátis <ArrowRight className="lp-arrow size-4" /></Link>
+              <div className="mt-10">
+                <Link to="/cadastro" className="lp-btn lp-btn-ink h-12 w-fit px-6 text-sm">Criar conta grátis <ArrowRight className="lp-arrow size-4" /></Link>
+                <InstallPwa />
+              </div>
             </article>
             <article className="lp-night relative isolate flex min-h-[340px] flex-col justify-between overflow-hidden rounded-[28px] p-8 sm:p-10">
               <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_70%_at_100%_0%,rgb(10_79_224/.45),transparent_70%)]" aria-hidden />

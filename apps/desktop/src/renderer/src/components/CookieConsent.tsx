@@ -48,7 +48,7 @@ export function CookieConsent() {
 
   if (!open) return null
   return (
-    <div role="dialog" aria-modal="false" aria-label="Preferências de cookies" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-3xl animate-slide-up rounded-2xl border border-slate-200 bg-white/95 p-5 text-slate-800 shadow-[0_24px_80px_-20px_rgba(15,23,42,.35)] backdrop-blur-xl sm:bottom-5 sm:p-6">
+    <div data-cookie-banner role="dialog" aria-modal="false" aria-label="Preferências de cookies" className="fixed inset-x-3 bottom-3 z-[100] mx-auto max-w-3xl animate-slide-up rounded-2xl border border-slate-200 bg-white/95 p-5 text-slate-800 shadow-[0_24px_80px_-20px_rgba(15,23,42,.35)] backdrop-blur-xl sm:bottom-5 sm:p-6">
       <div className="flex items-start gap-4">
         <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 sm:grid"><Cookie className="size-5" /></span>
         <div className="min-w-0 flex-1">

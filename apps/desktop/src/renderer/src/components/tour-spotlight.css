@@ -1,0 +1,22 @@
+[data-tour-focus] {
+  scale: 1.04;
+}
+
+.tour-spotlight {
+  position: fixed;
+  z-index: 45;
+  pointer-events: none;
+  border-radius: 12px;
+  box-shadow: 0 0 0 2px #38bdf8, 0 0 0 150vmax rgb(15 23 42 / 54%);
+  animation: tour-spotlight-focus 320ms ease-out both;
+}
+
+@keyframes tour-spotlight-focus {
+  from { opacity: 0; transform: scale(1.06); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tour-focus] { scale: none; }
+  .tour-spotlight { animation: none; }
+}
