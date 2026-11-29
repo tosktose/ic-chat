@@ -355,7 +355,7 @@ O IC Chat é **multiempresa** e **permissionado**. Cada perfil vê um painel dif
 | Arquivos de mídia | Disco local (modo Local) / **Supabase Storage ou S3** (Nuvem) | Mesma interface `StorageProvider` |
 | WhatsApp não oficial | **@whiskeysockets/baileys** 7.x | Base das soluções brasileiras |
 | WhatsApp oficial | Graph API (Cloud API) direto via HTTP | Sem intermediário = sem custo de BSP |
-| IA | **Vercel AI SDK** (multi-provedor) ou SDKs oficiais | Troca de provedor com a mesma interface + tool calling |
+| IA | SDKs oficiais dos provedores ou integração multi-provedor | Troca de provedor com a mesma interface + tool calling |
 | Mídia | **ffmpeg** (conversão de áudio p/ OGG Opus, thumbnails) | — |
 | Auth | Própria (JWT + refresh, senhas com argon2) | Não depender do Supabase Auth, para funcionar também no modo SQLite |
 | Monorepo | **pnpm workspaces** + **Turborepo** | Um repositório, vários apps |
@@ -549,7 +549,7 @@ O código do IC Chat ficará no **GitHub**.
 1. ~~Marca~~ → **Respondido:** IC = ItaCondo (itacondo.com.br).
 2. ~~Sistema operacional~~ → **Respondido:** Windows e macOS.
 3. **Quantos PCs** no salão piloto vão usar ao mesmo tempo? Quantos cabeleireiros e atendentes?
-4. ~~Hospedagem~~ → **Respondido:** tem Supabase (servidor central = Supabase, ver 0.2). **Falta:** o Painel Super Admin (web) ficará hospedado onde? (sugestão: Vercel/Netlify grátis ou `admin.itacondo.com.br`)
+4. ~~Hospedagem~~ → **Respondido:** o backend usa Supabase e o site público é publicado no Cloudflare Pages.
 5. ~~Meta/CNPJ~~ → **Respondido:** ainda sem CNPJ; o MVP é para vender e depois formalizar (ver 0.1). **Falta:** o salão piloto tem CNPJ? (para usar o WhatsApp Oficial com as credenciais dele)
 19. **Mac:** você tem um Mac para testar? Topa a conta **Apple Developer** (pessoa física, US$ 99/ano) para assinar o app?
 20. ~~GitHub~~ → **Feito:** repositório **privado** [tosktose/ic-chat](https://github.com/tosktose/ic-chat), branch `main`.

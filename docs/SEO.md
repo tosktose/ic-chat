@@ -1,6 +1,6 @@
 # SEO do IC Chat
 
-Endereço oficial: **https://www.icchat.com.br** (o `icchat.com.br` redireciona para o `www`).
+Endereço oficial: **https://www.icchat.com.br**. O domínio raiz `icchat.com.br` ainda não redireciona para o `www`.
 
 ## Links para o Google
 | O quê | Endereço |

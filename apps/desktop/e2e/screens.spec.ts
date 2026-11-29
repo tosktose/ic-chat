@@ -74,15 +74,45 @@ test.describe('Assistente IA', () => {
     await expect(page.getByText('Nome do assistente', { exact: true }).locator('..').locator('input')).toHaveValue('Assistente')
     await expect(page.getByText('Bella')).toHaveCount(0)
   })
+
+  test('versão web ativa a IA com a chave central e salva a configuração por empresa', async ({ page }) => {
+    const { writes } = await mockBackend(page)
+    await page.goto('/ia')
+    await page.getByRole('switch', { name: 'Ligar ou pausar a IA' }).click()
+    await expect(page.getByText('IA atendendo')).toBeVisible()
+    await expect.poll(() => writes.some((write) => write.table === 'tenant_ai_settings')).toBe(true)
+    const saved = writes.find((write) => write.table === 'tenant_ai_settings')!.body[0]
+    expect((saved.settings as { config: { enabled: boolean } }).config.enabled).toBe(true)
+  })
 })
 
 test.describe('Canais', () => {
-  test('WhatsApp por QR não aparece "conectado" de mentira na versão web', async ({ page }) => {
+  test('WhatsApp por QR fica disponível na web sem fingir que já está conectado', async ({ page }) => {
     await mockBackend(page)
     await page.goto('/canais')
-    await expect(page.getByText('Disponível no aplicativo para Windows')).toBeVisible()
+    await expect(page.getByText('Disponível no aplicativo para Windows')).toHaveCount(0)
     await expect(page.getByText('última mensagem há 1 min')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /Em breve nesta versão/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Conectar' }).first()).toBeEnabled()
+    await expect(page.getByRole('button', { name: /Integração em desenvolvimento/ })).toBeDisabled()
+  })
+})
+
+test.describe('Equipe', () => {
+  test('web envia convite real por função protegida', async ({ page }) => {
+    await mockBackend(page)
+    let invitation: Record<string, unknown> | undefined
+    await page.route('**/functions/v1/team-invite', async (route) => {
+      invitation = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) })
+    })
+    await page.goto('/equipe')
+    await page.getByRole('button', { name: 'Novo analista' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByPlaceholder('Nome completo').fill('Ana Silva')
+    await dialog.getByPlaceholder('usuario@empresa.com').fill('ana@empresa.com')
+    await dialog.getByRole('button', { name: 'Criar e enviar convite' }).click()
+    await expect.poll(() => invitation?.email).toBe('ana@empresa.com')
+    await expect(dialog).toBeHidden()
   })
 })
 
@@ -105,7 +135,7 @@ test.describe('Perfil', () => {
 test.describe('Agenda: criar agendamento de ponta a ponta', () => {
   test('com profissional e serviço cadastrados, o agendamento é criado e gravado no banco', async ({ page }) => {
     const errs = trackPageErrors(page)
-    const hours = Array.from({ length: 7 }, () => ({ open: true, start: '08:00', end: '20:00' })) // aberto todos os dias
+    const hours = Array.from({ length: 7 }, () => ({ open: true, start: '00:00', end: '23:59' })) // aberto o dia todo (o teste não depende da hora em que roda)
     const settings = [{
       tenant_id: 't-1',
       data: {
@@ -121,7 +151,11 @@ test.describe('Agenda: criar agendamento de ponta a ponta', () => {
     await page.getByRole('button', { name: /Novo agendamento/ }).first().click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText('Cliente', { exact: true }).locator('..').locator('select')).toHaveValue('c-1') // único contato já vem escolhido
-    // escolhe o primeiro horário livre oferecido (o app não deixa marcar no passado)
+    // Usa amanhã para que o teste não dependa do horário em que a suíte roda.
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+    await dialog.locator('input[type="date"]').fill(date)
     await dialog.getByText('Horários livres').locator('..').getByRole('button').first().click()
     await dialog.getByRole('button', { name: /Agendar|Salvar|Confirmar/ }).last().click()
     await expect.poll(() => writes.some((w) => w.table === 'appointments' && w.body.some((r) => r.service_name === 'Consulta de teste'))).toBe(true)

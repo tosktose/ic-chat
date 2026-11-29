@@ -25,18 +25,23 @@ import { Field, Input, Select, Textarea } from '@/components/ui/input'
 import { Badge, Card, CardHeader, Progress, Segmented, Switch } from '@/components/ui/misc'
 import { AI_PROVIDERS, useAi, waitingFor, type AiConfig } from '@/lib/ai'
 import { useData } from '@/lib/data'
+import { useAppState } from '@/lib/app-state'
 import { cn } from '@/lib/utils'
 import { KnowledgeCard } from './KnowledgeCard'
 import type { AiProviderId } from '../../../../preload/index.d'
 
 export function AiPage() {
+  const { license } = useAppState()
+  const aiIncluded = !isWebApp || license.plan !== 'Start' || license.state === 'teste'
   const ai = useAi()
   const { config: cfg, update } = ai
+  const aiActive = aiIncluded && ai.active
   const [draft, setDraft] = useState({ name: cfg.name, instructions: cfg.instructions })
   const dirty = draft.name !== cfg.name || draft.instructions !== cfg.instructions
   const pct = cfg.monthlyLimit ? Math.min(100, (ai.usage.tokens / cfg.monthlyLimit) * 100) : 0
 
   const toggleEnabled = (v: boolean) => {
+    if (v && !aiIncluded) return toast.error('O Assistente IA está disponível nos planos Pro e Business. Faça upgrade para ativar.')
     if (v && !ai.keyInfo) return toast.error('Cadastre a chave de API antes de ligar a IA')
     update({ enabled: v })
     toast.success(v ? `${cfg.name} está atendendo` : 'IA pausada', { description: v ? 'Conversas novas do WhatsApp começam pela IA.' : 'As conversas novas vão direto para a fila da equipe.' })
@@ -46,12 +51,12 @@ export function AiPage() {
     <Page
       wide
       title="Assistente IA"
-      description="A IA faz o primeiro atendimento com a sua própria chave e passa para a equipe pela fila da URA."
+      description={isWebApp ? 'Ative respostas automáticas pelo WhatsApp. O servidor continua atendendo com o navegador fechado; a chave fica protegida e o consumo usa os créditos da empresa.' : 'A IA faz o primeiro atendimento com a chave configurada neste computador e passa para a equipe pela fila da URA.'}
       actions={
         <>
           <label className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3 py-2 text-[13px] font-medium">
-            <span className={cn('size-2 rounded-full', ai.active ? 'bg-success' : 'bg-subtle')} />
-            {ai.active ? 'IA atendendo' : cfg.enabled ? 'Falta a chave' : 'IA pausada'}
+            <span className={cn('size-2 rounded-full', aiActive ? 'bg-success' : 'bg-subtle')} />
+            {aiActive ? 'IA atendendo' : !aiIncluded ? 'IA indisponível neste plano' : cfg.enabled ? 'Falta a chave' : 'IA pausada'}
             <Switch checked={cfg.enabled} onCheckedChange={toggleEnabled} aria-label="Ligar ou pausar a IA" />
           </label>
           <Button
@@ -69,6 +74,7 @@ export function AiPage() {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-4">
           {isWebApp ? <AiCreditsCard /> : <KeyCard />}
+          {isWebApp && !aiIncluded && <Card className="border-warning/40 bg-warning-soft p-4 text-sm text-warning">O plano Start organiza o atendimento pelo WhatsApp sem respostas automáticas por IA. O período grátis inclui o teste completo; para continuar usando a IA, escolha o Pro ou Business. Sua configuração atual fica salva e volta a funcionar quando o plano mudar.</Card>}
 
           {/* Personalidade */}
           <Card>
@@ -95,9 +101,9 @@ export function AiPage() {
               <ToggleRow title="Usar emojis" description="Deixa a conversa mais leve 😊" checked={cfg.emojis} onChange={(emojis) => update({ emojis })} />
               <Field label="Quando a IA atende">
                 <Select value={cfg.schedule} onChange={(e) => update({ schedule: e.target.value as AiConfig['schedule'] })}>
-                  <option value="sempre">Sempre (24 horas)</option>
-                  <option value="fora">Só fora do horário de funcionamento</option>
-                  <option value="fila">Quando não houver analista disponível</option>
+                  <option value="sempre">{isWebApp ? 'Sempre, inclusive com o navegador fechado' : 'Sempre, enquanto o IC Chat estiver aberto'}</option>
+                  <option value="fora">{isWebApp ? 'Somente fora do horário configurado' : 'Fora do horário, enquanto o IC Chat estiver aberto'}</option>
+                  <option value="fila">{isWebApp ? 'Quando a conversa não tiver responsável' : 'Quando não houver analista disponível'}</option>
                 </Select>
               </Field>
             </div>

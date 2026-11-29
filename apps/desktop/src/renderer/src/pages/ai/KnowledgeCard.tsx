@@ -6,32 +6,7 @@ import { Field, Input, Textarea } from '@/components/ui/input'
 import { Badge, Card, CardHeader, Segmented } from '@/components/ui/misc'
 import { Dialog } from '@/components/ui/overlay'
 import { useCompany } from '@/lib/company'
-
-type Kind = 'texto' | 'faq' | 'arquivo'
-interface Item {
-  id: string
-  kind: Kind
-  title: string
-  content: string
-  fileName?: string
-  fileSize?: string
-}
-
-const KEY = 'icchat.ai.knowledge.v1'
-const SEED: Item[] = [
-  { id: 'k1', kind: 'faq', title: 'Aceitam cartão e Pix?', content: 'Sim! Aceitamos Pix, cartões de crédito e débito. Parcelamos acima de R$ 300 em até 3x sem juros.' },
-  { id: 'k2', kind: 'texto', title: 'Política de atraso e cancelamento', content: 'Toleramos até 15 minutos de atraso. Cancelamentos devem ser feitos com 4 horas de antecedência.' },
-  { id: 'k3', kind: 'texto', title: 'Estacionamento', content: 'Temos estacionamento conveniado na rua de trás, com 1 hora grátis para clientes.' }
-]
-
-export function loadKnowledge(): Item[] {
-  try {
-    const raw = localStorage.getItem(KEY)
-    return raw ? JSON.parse(raw) : SEED
-  } catch {
-    return SEED
-  }
-}
+import { useAi, type AiKnowledgeItem } from '@/lib/ai'
 
 const ICON = { texto: BookOpen, faq: MessageCircleQuestion, arquivo: FileText }
 const LABEL = { texto: 'Texto', faq: 'Pergunta e resposta', arquivo: 'Arquivo' }
@@ -39,15 +14,8 @@ const LABEL = { texto: 'Texto', faq: 'Pergunta e resposta', arquivo: 'Arquivo' }
 /** Base de conhecimento da IA: o que ela sabe sobre o negócio (além do cadastro de serviços) */
 export function KnowledgeCard() {
   const { services, hoursText, info } = useCompany()
-  const [items, setItems] = useState<Item[]>(loadKnowledge)
-  const [editing, setEditing] = useState<Item | 'new' | null>(null)
-  useEffect(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(items))
-    } catch {
-      /* arquivo grande demais para o armazenamento local */
-    }
-  }, [items])
+  const { knowledge: items, updateKnowledge } = useAi()
+  const [editing, setEditing] = useState<AiKnowledgeItem | 'new' | null>(null)
 
   return (
     <Card>
@@ -68,7 +36,7 @@ export function KnowledgeCard() {
             meta={k.kind === 'arquivo' ? `${LABEL[k.kind]} · ${k.fileName} · ${k.fileSize}` : `${LABEL[k.kind]} · ${k.content.slice(0, 70)}${k.content.length > 70 ? '…' : ''}`}
             onEdit={() => setEditing(k)}
             onRemove={() => {
-              setItems((l) => l.filter((x) => x.id !== k.id))
+              updateKnowledge(items.filter((x) => x.id !== k.id))
               toast.success('Removido da base de conhecimento', { description: k.title })
             }}
           />
@@ -78,7 +46,7 @@ export function KnowledgeCard() {
         item={editing}
         onClose={() => setEditing(null)}
         onSave={(it) => {
-          setItems((l) => (l.some((x) => x.id === it.id) ? l.map((x) => (x.id === it.id ? it : x)) : [...l, it]))
+          updateKnowledge(items.some((x) => x.id === it.id) ? items.map((x) => (x.id === it.id ? it : x)) : [...items, it])
           toast.success('Base de conhecimento atualizada', { description: 'A IA já usa esta informação nas respostas.' })
         }}
       />
@@ -108,8 +76,8 @@ function Row({ icon: Icon, title, meta, auto, onEdit, onRemove }: { icon: typeof
   )
 }
 
-function KnowledgeDialog({ item, onClose, onSave }: { item: Item | 'new' | null; onClose: () => void; onSave: (i: Item) => void }) {
-  const [f, setF] = useState<Item>({ id: '', kind: 'faq', title: '', content: '' })
+function KnowledgeDialog({ item, onClose, onSave }: { item: AiKnowledgeItem | 'new' | null; onClose: () => void; onSave: (i: AiKnowledgeItem) => void }) {
+  const [f, setF] = useState<AiKnowledgeItem>({ id: '', kind: 'faq', title: '', content: '' })
   const fileRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (item) setF(item === 'new' ? { id: crypto.randomUUID(), kind: 'faq', title: '', content: '' } : item)

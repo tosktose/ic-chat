@@ -20,7 +20,7 @@ insert into ic_chat.platform_settings(key, value) values
   ('company_name', 'ItaCondo'),
   ('support_email', 'itacondo@gmail.com'),
   ('support_whatsapp', ''),
-  ('site_url', 'https://ic-chat-desktop.vercel.app')
+  ('site_url', 'https://www.icchat.com.br')
 on conflict (key) do nothing;
 
 -- O que o site e o app podem mostrar a qualquer visitante (contato de suporte etc.)

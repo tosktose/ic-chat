@@ -9,7 +9,7 @@ import { useAppState } from '@/lib/app-state'
 import { cn } from '@/lib/utils'
 import { type User } from '@/data/mock'
 import { useTeam } from '@/lib/team'
-import { isWebApp } from '@/lib/supabase'
+import { isWebApp, supabase } from '@/lib/supabase'
 import { useCompany } from '@/lib/company'
 
 const toDetail = (u: User, companyName: string, whatsapp: string): DetailUser => ({
@@ -39,7 +39,7 @@ export function TeamPage() {
     <Page
       title="Equipe"
       description={`Usuários ${company.name ? `da ${company.name}` : 'da empresa'}. Todos atendem pelo mesmo WhatsApp da empresa.`}
-      actions={<Button onClick={() => setOpen(true)} disabled={isWebApp} title={isWebApp ? 'Convite de analistas por e-mail chega em breve' : undefined}><UserPlus /> Novo analista</Button>}
+      actions={<Button onClick={() => setOpen(true)}><UserPlus /> Novo analista</Button>}
     >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
@@ -111,7 +111,23 @@ export function TeamPage() {
         </div>
       </div>
 
-      <NewUserDialog open={open} onOpenChange={setOpen} fixedCompany={company.name} />
+      <NewUserDialog open={open} onOpenChange={setOpen} fixedCompany={company.name} roles={['analista']} onCreate={async (user) => {
+        if (!supabase) throw new Error('Serviço de autenticação indisponível.')
+        const { error } = await supabase.functions.invoke('team-invite', { body: { email: user.email, name: user.name, displayName: user.displayName } })
+        if (error) {
+          let code = ''
+          try { code = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* resposta sem JSON */ }
+          const messages: Record<string, string> = {
+            limite_de_usuarios: 'Este plano atingiu o limite de usuários. Faça upgrade para convidar mais pessoas.',
+            acesso_inativo: 'A assinatura não está ativa. Regularize o plano para convidar usuários.',
+            sem_permissao: 'Somente gerentes podem convidar usuários.',
+            email_ja_cadastrado: 'Este e-mail já tem uma conta no IC Chat.',
+            convite_nao_enviado: 'Não foi possível enviar o convite. Verifique o e-mail e tente novamente.'
+          }
+          throw new Error(messages[code] ?? error.message)
+        }
+        window.dispatchEvent(new Event('icchat:team-refresh'))
+      }} />
       <UserDetailSheet user={detail} onClose={() => setDetail(null)} />
     </Page>
   )

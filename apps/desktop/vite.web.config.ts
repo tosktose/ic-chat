@@ -86,7 +86,7 @@ function seoFiles(siteUrl: string): Plugin {
         .map((p) => `  <url>\n    <loc>${base}${p.path === '/' ? '/' : p.path}</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>${p.changefreq}</changefreq>\n    <priority>${p.priority}</priority>\n  </url>`)
         .join('\n')
       this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` })
-      const disallow = ['/dashboard', '/inbox', '/kanban', '/funil', '/captacao', '/ia', '/canais', '/relatorios', '/equipe', '/config', '/agenda', '/contatos', '/perfil', '/meu-painel', '/afiliados', '/admin', '/assinar', '/esqueci-senha', '/redefinir-senha']
+      const disallow = ['/dashboard', '/inbox', '/kanban', '/funil', '/captacao', '/cobrancas', '/disparos', '/c/', '/ia', '/canais', '/relatorios', '/equipe', '/config', '/agenda', '/contatos', '/perfil', '/meu-painel', '/afiliados', '/admin', '/assinar', '/esqueci-senha', '/redefinir-senha', '/download']
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n${disallow.map((p) => `Disallow: ${p}`).join('\n')}\n\nSitemap: ${base}/sitemap.xml\n` })
     },
     closeBundle() {
@@ -98,7 +98,7 @@ function seoFiles(siteUrl: string): Plugin {
         const file = page.path === '/' ? 'index.html' : `${page.path.slice(1)}.html`
         writeFileSync(resolve(outDir, file), renderPage(shell, page, base))
       }
-      // 404 de verdade: a Vercel responde com status 404 e este arquivo para qualquer endereço que não exista
+      // Gera uma página 404 real para endereços que não existam.
       const notFound: SeoPage = { path: '/404', title: 'Página não encontrada | IC Chat', description: 'A página que você procura não existe ou foi movida.', index: false, changefreq: 'yearly', priority: '0', h1: 'Página não encontrada', lead: '', sections: [], faq: [] }
       writeFileSync(resolve(outDir, '404.html'), renderPage(shell, notFound, base, true))
       // Molde vazio das rotas do app (/dashboard, /admin...): sem o texto da home, para não aparecer nada antes do app carregar

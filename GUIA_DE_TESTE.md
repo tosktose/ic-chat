@@ -1,4 +1,6 @@
-# IC Chat — Guia de teste (versão 0.1.0)
+# IC Chat — Guia de teste (versão 0.1.0, legado)
+
+> **Documento histórico.** Este guia descreve a versão local 0.1.0 e não representa o produto publicado atual. As instruções de login de demonstração, WhatsApp somente no Windows e dados locais estão desatualizadas. Para o estado atual da publicação e da integração web, consulte [DEPLOYMENT.md](DEPLOYMENT.md) e [docs/TESTE_PONTA_A_PONTA.md](docs/TESTE_PONTA_A_PONTA.md). O WhatsApp deve ser validado apenas com número de teste autorizado.
 
 ## 1. Instalar
 

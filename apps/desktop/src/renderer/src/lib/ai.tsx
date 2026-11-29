@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { toast } from 'sonner'
 import { TODAY, users, type Conversation, type Message } from '@/data/mock'
 import { useAppState } from '@/lib/app-state'
-import { isWebApp } from '@/lib/supabase'
+import { isWebApp, supabase } from '@/lib/supabase'
+import { useAuth } from '@/lib/auth'
 import { describeHours, toMinutes, useCompany, weekdayOf, WEEKDAYS } from '@/lib/company'
 import { useData } from '@/lib/data'
 import { useGoogle } from '@/lib/google'
@@ -10,7 +12,6 @@ import { freeSlots, isFree, toHHMM } from '@/lib/slots'
 import { brl } from '@/lib/utils'
 import { useWhatsApp } from '@/lib/whatsapp'
 import { addDays } from '@/data/history'
-import { loadKnowledge } from '@/pages/ai/KnowledgeCard'
 import type { AiProviderId } from '../../../preload/index.d'
 import { callAiChat } from '@/lib/ai-web'
 
@@ -79,6 +80,7 @@ const DEFAULT_CONFIG: AiConfig = {
 
 const CFG_KEY = 'icchat.ai.config.v1'
 const USAGE_KEY = 'icchat.ai.usage.v1'
+const KNOWLEDGE_KEY = 'icchat.ai.knowledge.v1'
 const month = () => TODAY.slice(0, 7)
 /** Espera o cliente terminar de digitar antes de responder */
 const REPLY_DELAY_MS = 4000
@@ -98,6 +100,23 @@ export interface ParsedReply {
   text: string
   handoff?: string
   booking?: { date: string; time: string; service: string; pro: string }
+}
+
+export interface AiKnowledgeItem {
+  id: string
+  kind: 'texto' | 'faq' | 'arquivo'
+  title: string
+  content: string
+  fileName?: string
+  fileSize?: string
+}
+
+function readLocalKnowledge(): AiKnowledgeItem[] {
+  if (isWebApp) return []
+  try {
+    const items = JSON.parse(localStorage.getItem(KNOWLEDGE_KEY) ?? '[]')
+    return Array.isArray(items) ? items.filter((item) => !['k1', 'k2', 'k3'].includes(item?.id)) : []
+  } catch { return [] }
 }
 
 /** Separa a mensagem ao cliente dos comandos [[TRANSFERIR]] e [[AGENDAR]] */
@@ -141,10 +160,12 @@ function toTurn(m: Message): { role: 'user' | 'assistant'; content: string } | n
 }
 
 interface Ctx {
-  /** true no app instalado (a IA chama o provedor pelo processo principal) */
+  /** true quando o assistente pode responder pelo Windows ou pelo navegador */
   available: boolean
   config: AiConfig
   update: (patch: Partial<AiConfig>) => void
+  knowledge: AiKnowledgeItem[]
+  updateKnowledge: (items: AiKnowledgeItem[]) => void
   keyInfo: { masked: string; checkedAt?: number } | null
   saveKey: (key: string) => Promise<void>
   removeKey: () => Promise<void>
@@ -168,7 +189,13 @@ const AiCtx = createContext<Ctx | null>(null)
 
 export function AiProvider({ children }: { children: ReactNode }) {
   const api = window.icchat?.ai
-  const [config, setConfig] = useState<AiConfig>(() => readJson(CFG_KEY, DEFAULT_CONFIG))
+  const { session } = useAuth()
+  const [config, setConfig] = useState<AiConfig>(() => isWebApp ? DEFAULT_CONFIG : readJson(CFG_KEY, DEFAULT_CONFIG))
+  const [knowledge, setKnowledge] = useState<AiKnowledgeItem[]>(readLocalKnowledge)
+  const [tenantId, setTenantId] = useState<string>()
+  const [settingsReady, setSettingsReady] = useState(!supabase)
+  const settingsDirty = useRef(false)
+  const settingsVersion = useRef(0)
   const [usage, setUsage] = useState(() => {
     const u = readJson(USAGE_KEY, { month: month(), tokens: 0 })
     return u.month === month() ? u : { month: month(), tokens: 0 }
@@ -185,16 +212,86 @@ export function AiProvider({ children }: { children: ReactNode }) {
   const { notify } = useNotifications()
 
   // Sempre a versão mais recente dentro de timers e promessas
-  const ref = useRef({ data, app, company, google, wa, notify, config, usage })
-  ref.current = { data, app, company, google, wa, notify, config, usage }
+  const ref = useRef({ data, app, company, google, wa, notify, config, usage, knowledge })
+  ref.current = { data, app, company, google, wa, notify, config, usage, knowledge }
+
+  useEffect(() => {
+    if (!supabase || !session) { setTenantId(undefined); settingsDirty.current = false; setSettingsReady(true); return }
+    setSettingsReady(false)
+    let alive = true
+    void (async () => {
+      try {
+        const db = supabase.schema('ic_chat')
+        const { error: provisionError } = await db.rpc('ensure_tenant_for_current_user', { requested_company: null })
+        if (provisionError) throw provisionError
+        const { data: member, error: memberError } = await db.from('tenant_members').select('tenant_id').eq('user_id', session.user.id).maybeSingle()
+        if (memberError) throw memberError
+        if (!member?.tenant_id) throw new Error('Empresa não encontrada para esta conta.')
+        const id = String(member.tenant_id)
+        const { data: row, error } = await db.from('tenant_ai_settings').select('settings').eq('tenant_id', id).maybeSingle()
+        if (error) throw error
+        if (!alive) return
+        setTenantId(id)
+        if (row?.settings && !settingsDirty.current) {
+          const saved = row.settings as { config?: Partial<AiConfig>; knowledge?: AiKnowledgeItem[] }
+          setConfig({ ...DEFAULT_CONFIG, ...saved.config })
+          setKnowledge(Array.isArray(saved.knowledge) ? saved.knowledge : [])
+        } else if (!row?.settings && !isWebApp && !settingsDirty.current) {
+          const legacy = { config, knowledge }
+          const { error: saveError } = await db.from('tenant_ai_settings').upsert({ tenant_id: id, settings: legacy, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' })
+          if (saveError) throw saveError
+        } else if (!row?.settings && isWebApp && !settingsDirty.current) {
+          setConfig(DEFAULT_CONFIG)
+          setKnowledge([])
+        }
+      } catch (error) {
+        if (alive) toast.error('Não foi possível carregar as configurações da IA', { description: error instanceof Error ? error.message : undefined })
+      } finally { if (alive) setSettingsReady(true) }
+    })()
+    return () => { alive = false }
+  }, [session?.user.id])
+
+  useEffect(() => {
+    if (!supabase || !session || !tenantId || !settingsReady || !settingsDirty.current) return
+    const version = settingsVersion.current
+    const timer = window.setTimeout(() => {
+      void supabase!.schema('ic_chat').from('tenant_ai_settings').upsert({ tenant_id: tenantId, settings: { config, knowledge }, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id' })
+        .then(({ error }) => {
+          if (error) toast.error('Não foi possível salvar as configurações da IA', { description: error.message })
+          else if (settingsVersion.current === version) settingsDirty.current = false
+        })
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [config, knowledge, tenantId, settingsReady, session?.user.id])
+
+  useEffect(() => {
+    if (!supabase || !session || !tenantId) return
+    let alive = true
+    const channel = supabase.channel(`ic-chat-ai-settings:${tenantId}`).on(
+      'postgres_changes', { event: '*', schema: 'ic_chat', table: 'tenant_ai_settings', filter: `tenant_id=eq.${tenantId}` },
+      () => {
+        if (settingsDirty.current) return
+        void supabase!.schema('ic_chat').from('tenant_ai_settings').select('settings').eq('tenant_id', tenantId).maybeSingle().then(({ data: row }) => {
+          if (!alive || !row?.settings || settingsDirty.current) return
+          const saved = row.settings as { config?: Partial<AiConfig>; knowledge?: AiKnowledgeItem[] }
+          setConfig({ ...DEFAULT_CONFIG, ...saved.config })
+          setKnowledge(Array.isArray(saved.knowledge) ? saved.knowledge : [])
+        })
+      }
+    ).subscribe()
+    return () => { alive = false; void supabase!.removeChannel(channel) }
+  }, [tenantId, session?.user.id])
 
   useEffect(() => {
     try {
-      localStorage.setItem(CFG_KEY, JSON.stringify(config))
+      if (!isWebApp) localStorage.setItem(CFG_KEY, JSON.stringify(config))
     } catch {
       /* ignore */
     }
   }, [config])
+  useEffect(() => {
+    try { if (!isWebApp) localStorage.setItem(KNOWLEDGE_KEY, JSON.stringify(knowledge)) } catch { /* ignore */ }
+  }, [knowledge])
   useEffect(() => {
     try {
       localStorage.setItem(USAGE_KEY, JSON.stringify(usage))
@@ -212,8 +309,8 @@ export function AiProvider({ children }: { children: ReactNode }) {
     void refreshKeys()
   }, [refreshKeys])
 
-  const keyInfo = keys?.[config.provider] ?? null
-  const active = Boolean(api && config.enabled && keyInfo)
+  const keyInfo = isWebApp ? (settingsReady ? { masked: 'Gerenciada pelo IC Chat' } : null) : keys?.[config.provider] ?? null
+  const active = Boolean(settingsReady && config.enabled && (isWebApp || (api && keyInfo)))
 
   /* ------------------------------------------------------------------ instruções */
   const buildSystem = useCallback((conv?: Conversation): string => {
@@ -249,7 +346,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
     lines.push('', '## Profissionais', ...pros.map((p) => `- ${p.name}${p.specialty ? ` (${p.specialty})` : ''}`))
 
-    const kb = loadKnowledge()
+      const kb = ref.current.knowledge
     if (kb.length) {
       lines.push('', '## Base de conhecimento')
       let size = 0
@@ -425,9 +522,12 @@ export function AiProvider({ children }: { children: ReactNode }) {
     async (convId: string) => {
       const { data: d, config: cfg, usage: u } = ref.current
       const conv = d.conversations.find((c) => c.id === convId)
-      if (!conv || !api || busyRef.current.has(convId) || !eligible(conv)) return
+      if (!conv || (!api && !isWebApp) || busyRef.current.has(convId) || !eligible(conv)) return
       const last = lastReal(conv)
       if (!last || last.from !== 'contact') return
+      // Mensagens da Evolution em nuvem são processadas pelo webhook, mesmo
+      // quando nenhum navegador ou aplicativo está aberto.
+      if ((last as Message & { serverAiProcessed?: boolean }).serverAiProcessed) return
       // Cliente ainda digitando: espera mais um pouco
       const wait = (last.at ?? 0) + REPLY_DELAY_MS - Date.now()
       if (wait > 150) {
@@ -445,13 +545,19 @@ export function AiProvider({ children }: { children: ReactNode }) {
       setTyping((t) => [...t, convId])
       try {
         const turns = conv.messages.map(toTurn).filter((t): t is NonNullable<typeof t> => t !== null).slice(-24)
-        const r = await api.reply(cfg.provider, cfg.model, buildSystem(conv), turns)
-        if (!r.ok) throw new Error(r.error)
-        setUsage((x) => ({ month: month(), tokens: (x.month === month() ? x.tokens : 0) + r.data.tokens }))
+        let responseText: string
+        if (api) {
+          const r = await api.reply(cfg.provider, cfg.model, buildSystem(conv), turns)
+          if (!r.ok) throw new Error(r.error)
+          responseText = r.data.text
+          setUsage((x) => ({ month: month(), tokens: (x.month === month() ? x.tokens : 0) + r.data.tokens }))
+        } else {
+          responseText = (await callAiChat(buildSystem(conv), turns)).text
+        }
         // Alguém da equipe assumiu enquanto a IA pensava: não responde
         const fresh = ref.current.data.conversations.find((c) => c.id === convId)
         if (!fresh || !eligible(fresh)) return
-        const parsed = parseReply(r.data.text)
+        const parsed = parseReply(responseText)
         let text = parsed.text
         if (parsed.booking && cfg.tools.agendar) {
           const err = book(fresh, parsed.booking)
@@ -546,9 +652,19 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(
     () => ({
-      available: Boolean(api),
+      available: Boolean(api || isWebApp),
       config,
-      update: (patch) => setConfig((c) => ({ ...c, ...patch })),
+      update: (patch) => {
+        settingsDirty.current = true
+        settingsVersion.current++
+        setConfig((c) => ({ ...c, ...patch }))
+      },
+      knowledge,
+      updateKnowledge: (items) => {
+        settingsDirty.current = true
+        settingsVersion.current++
+        setKnowledge(items)
+      },
       keyInfo,
       saveKey: async (key) => {
         if (!api) throw new Error('Disponível só no app instalado')
@@ -586,7 +702,7 @@ export function AiProvider({ children }: { children: ReactNode }) {
         return parseReply(r.data.text)
       }
     }),
-    [api, config, keyInfo, usage, active, typing, queue, handoff, giveBackToAi, buildSystem, refreshKeys]
+    [api, config, keyInfo, knowledge, usage, active, typing, queue, handoff, giveBackToAi, buildSystem, refreshKeys]
   )
 
   return <AiCtx.Provider value={value}>{children}</AiCtx.Provider>

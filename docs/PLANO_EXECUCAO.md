@@ -3,9 +3,11 @@
 Regra de trabalho: **uma fase por vez, cada item só vira ✅ depois de testado de verdade** (navegador + `npm run test:e2e`).
 Este arquivo é o registro. Detalhes de cada rodada em `REGISTRO.md`. Prints de cada tela em `docs/qa/`.
 
-## Fase 1 — Segurança (front-end e Vercel) ✅
+> **Revalidação de 28/11/2026:** as fases abaixo preservam o histórico de outubro e não refletem a publicação atual em todos os itens. O estado de produção e as pendências confirmadas agora estão em [DEPLOYMENT.md](../DEPLOYMENT.md). Pendências prioritárias: (1) fazer teste autenticado da Evolution na web com número autorizado; (2) corrigir o domínio raiz `icchat.com.br` usando um inventário completo de DNS para preservar e-mail e outros serviços; (3) rodar um pagamento de teste no Mercado Pago e conferir a ativação de plano/licença; (4) validar login, criação de conta, isolamento entre empresas e sincronização web/Windows com contas de teste reais. O cartão da API Oficial da Meta foi desativado como fluxo de conexão até haver integração real.
+
+## Fase 1 — Segurança (front-end e Cloudflare Pages) ✅
 - [x] 1.1 Login do Google sem token na URL (PKCE)
-- [x] 1.2 Cabeçalhos de segurança na Vercel (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
+- [x] 1.2 Cabeçalhos de segurança no Cloudflare Pages (CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy)
 - [x] 1.3 Varredura do bundle: nenhum segredo no JavaScript publicado (teste automático)
 - [x] 1.4 Revisão das regras do banco (RLS) — lida na migração. ⚠️ falta conferir no banco ao vivo (precisa de login no Supabase)
 - [x] 1.5 Testes que falham se um segredo aparecer ou os cabeçalhos sumirem
@@ -53,7 +55,7 @@ Para cada tela: ❶ tem mock? ❷ botões funcionam? ❸ salva e persiste após 
 - [x] Super Admin → Créditos de IA: preço/conversão com margem ao vivo, créditos por plano, pacotes à venda, saldo por empresa, dar bônus/ajuste, extrato
 - [x] Cliente → Assistente IA: saldo, uso do plano, extrato e compra de pacote (Mercado Pago)
 - [x] Funções: ai-chat (confere saldo, chama a IA, debita), create-checkout e mp-webhook aceitam pacotes — **código pronto, ainda não publicadas**
-- [x] Migração 5 executada no banco de produção (29/10/2026): 2 tabelas, 8 funções, planos com 300/1.000/5.000 créditos, 3 pacotes. Testada como visitante: consultas sensíveis recusadas.
+- [x] Migração 5 executada no banco de produção (29/10/2026): 2 tabelas, 8 funções, planos com créditos mensais, 3 pacotes. Testada como visitante: consultas sensíveis recusadas.
 - [x] Funções publicadas: ai-chat (nova), create-checkout e mp-webhook (atualizadas para pacotes). Smoke test: respondem "não configurado" até os Secrets existirem.
 - [ ] Criar o Secret ICCHAT_AI_API_KEY (obrigatório) e, se quiser, ICCHAT_AI_BASE_URL / ICCHAT_AI_MODEL
 - [ ] Desligar "Verify JWT with legacy secret" no mp-webhook (hoje o Mercado Pago recebe 401)
@@ -71,6 +73,22 @@ Para cada tela: ❶ tem mock? ❷ botões funcionam? ❸ salva e persiste após 
 - [ ] ATENÇÃO: conferir se MP_ACCESS_TOKEN / MP_WEBHOOK_SECRET (usados por outros sistemas) não foram sobrescritos hoje às 14:19/14:21
 
 ## Pendências conhecidas (honestas)
-- "Novo analista" na Equipe e "Nova empresa" no Super Admin ficam **desativados** na web: criar usuário de outra pessoa exige uma função segura no servidor (Edge Function). Fica para a próxima rodada.
+- "Nova empresa" no Super Admin ainda precisa de fluxo seguro no servidor.
 - O botão "Excel" gera **CSV** (abre no Excel). Para `.xlsx` de verdade seria preciso uma biblioteca de planilha.
 - O teste usa um banco simulado em memória; a confirmação final com o Supabase real depende de login no painel do Supabase.
+
+## Execução atual — 29/11/2026
+
+- [x] QR Code Evolution funciona pela web e pelo Windows; a tela web não encaminha mais o cliente para baixar o instalador para conectar.
+- [x] As chaves Evolution ficam no Super Admin/servidor; o navegador chama a Edge Function por empresa. Um número é permitido por empresa. Conectar/desconectar exige perfil de dono ou gerente e assinatura válida.
+- [x] Convite de usuários consulta `max_users` no servidor antes de enviar o convite; trial usa o limite do Pro. Mensagem de limite aparece ao cliente.
+- [x] Start não usa IA automática; Pro/Business e trial seguem com acesso. A função de atendimento por webhook aplica a mesma regra.
+- [x] Corrigidas promessas públicas de Instagram/Messenger e múltiplas unidades, que seguem fora do produto; WhatsApp Oficial da Meta permanece identificado como em desenvolvimento.
+- [x] `20261129112439_plan_entitlements.sql` aplicada no Supabase: Start 0, Pro 1.000 e Business 5.000 créditos de IA/mês. Preços mantidos em R$ 79, R$ 149 e R$ 299.
+- [x] Edge Functions publicadas: `whatsapp-evolution` v4, `whatsapp-evolution-hook` v7, `team-invite` v3 e `ai-chat` v6.
+- [x] Validação: typecheck, 43 testes unitários, build web e E2E (186 passaram, 18 ignorados por dependerem do site publicado).
+- [ ] Validar QR, envio e recebimento com uma conta/telefone de teste autorizado; os testes de código não tocam a conta Evolution de produção.
+- [ ] Fazer checkout de sandbox Mercado Pago; a credencial salva está em modo de produção e não deve ser usada para teste.
+- [ ] Configurar e testar Resend (`resend_api_key`, `email_from`).
+- [ ] Corrigir o domínio raiz `icchat.com.br` após exportar e revisar o DNS atual; `www.icchat.com.br` já publica no Cloudflare.
+- [ ] Executar teste de ponta a ponta com um tenant real isolado. A suíte automatizada usa backend simulado.

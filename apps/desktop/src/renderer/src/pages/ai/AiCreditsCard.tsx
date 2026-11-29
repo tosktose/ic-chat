@@ -6,6 +6,7 @@ import { Badge, Card, CardHeader, Progress } from '@/components/ui/misc'
 import { myAiSummary, type AiPack, type AiSummary } from '@/lib/admin-api'
 import { startPackCheckout } from '@/lib/billing'
 import { supabase } from '@/lib/supabase'
+import { useAppState } from '@/lib/app-state'
 import { brl, cn } from '@/lib/utils'
 
 const nf = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
@@ -14,6 +15,8 @@ const kind = { compra: 'Compra de pacote', bonus: 'Bônus', ajuste: 'Ajuste', us
 
 /** Saldo de créditos da empresa, extrato e compra de pacote avulso (versão web). */
 export function AiCreditsCard() {
+  const { license } = useAppState()
+  const aiIncluded = license.plan !== 'Start' || license.state === 'teste'
   const [s, setS] = useState<AiSummary | null>(null)
   const [packs, setPacks] = useState<AiPack[]>([])
   const [error, setError] = useState('')
@@ -62,7 +65,7 @@ export function AiCreditsCard() {
         <div className="rounded-xl bg-surface-2 p-3 text-center"><p className="text-xs text-muted">Usados neste mês</p><p className="text-2xl font-bold tabular-nums">{nf.format(s.used_month)}</p></div>
       </div>
 
-      {packs.length > 0 && (
+      {packs.length > 0 && aiIncluded && (
         <div className="border-t border-border px-5 py-4">
           <p className="mb-2 text-[13px] font-semibold">Comprar mais créditos</p>
           <div className="grid gap-2 sm:grid-cols-3">
@@ -76,6 +79,8 @@ export function AiCreditsCard() {
           <p className="mt-2 text-[11px] text-muted">Pagamento pelo Mercado Pago (Pix ou cartão). Os créditos entram assim que o pagamento é aprovado.</p>
         </div>
       )}
+
+      {!aiIncluded && <p className="border-t border-border px-5 py-3 text-xs text-muted">Os pacotes de créditos ficam disponíveis nos planos Pro e Business. O teste grátis inclui a IA.</p>}
 
       {(s.ledger?.length ?? 0) > 0 && (
         <details className="border-t border-border px-5 py-3">

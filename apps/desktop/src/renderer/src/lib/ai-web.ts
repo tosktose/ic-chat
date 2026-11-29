@@ -5,6 +5,9 @@ export interface WebAiResult { text: string; creditsUsed: number; available: num
 const messages: Record<string, string> = {
   ia_nao_configurada: 'A IA ainda não foi ativada neste ambiente. Fale com o suporte.',
   creditos_esgotados: 'Seus créditos de IA acabaram. Compre um pacote na tela Assistente IA para continuar.',
+  recurso_do_plano: 'O Assistente IA está disponível nos planos Pro e Business. Faça upgrade para ativar.',
+  acesso_inativo: 'Sua assinatura não está ativa. Regularize o plano para usar a IA.',
+  limite_indisponivel: 'Não foi possível verificar o limite do seu plano. Tente novamente.',
   nao_autenticado: 'Sua sessão expirou. Entre novamente.',
   empresa_nao_encontrada: 'Não encontramos a sua empresa. Fale com o suporte.',
   provedor_recusou: 'O provedor de IA não respondeu agora. Tente novamente em instantes.'

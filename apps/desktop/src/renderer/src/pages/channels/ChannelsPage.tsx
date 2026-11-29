@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDownToLine, ExternalLink, Loader2, Info, Plus, QrCode, RefreshCw, ShieldAlert, ShieldCheck, Smartphone, Unplug } from 'lucide-react'
+import { Loader2, Plus, QrCode, RefreshCw, ShieldAlert, Smartphone, Unplug } from 'lucide-react'
 import { toast } from 'sonner'
 import { ChannelBadge, GoogleIcon } from '@/components/brand'
 import { Page } from '@/components/layout/Page'
@@ -15,29 +15,24 @@ import { GoogleCalendarDialog } from '@/components/GoogleCalendarDialog'
 import { useWhatsApp } from '@/lib/whatsapp'
 import { formatPhone } from '@/lib/utils'
 
-const desktopDownloadUrl = import.meta.env.VITE_ICCHAT_DESKTOP_DOWNLOAD_URL
-
 export function ChannelsPage() {
   const { professionals, info } = useCompany()
   const google = useGoogle()
-  // Estado da conexão por QR (no sistema real vem do Core/Baileys em tempo real)
+  // O navegador usa a Evolution API por empresa; o Windows usa a conexão local.
   const real = useWhatsApp()
   const [demoWa, setDemoWa] = useState<'conectado' | 'reconectando' | 'desconectado'>(isWebApp ? 'desconectado' : 'conectado')
-  // No app instalado o estado vem do WhatsApp de verdade; no navegador, demonstração
   const wa: 'conectado' | 'reconectando' | 'desconectado' = real.available
     ? real.state.status === 'conectado'
       ? 'conectado'
       : real.state.status === 'desconectado'
         ? 'desconectado'
         : 'reconectando'
-    : demoWa
+    : isWebApp ? 'desconectado' : demoWa
   const setWa = setDemoWa
   const waNumber = real.available && real.state.me ? formatPhone(real.state.me.phone) : info.phone
   const [confirmOff, setConfirmOff] = useState(false)
-  const [official, setOfficial] = useState<{ phoneId: string } | null>(null)
   const [googleOpen, setGoogleOpen] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
-  const [officialOpen, setOfficialOpen] = useState(false)
 
   return (
     <Page title="Canais" description="Conecte os canais por onde seus clientes falam com você.">
@@ -55,20 +50,17 @@ export function ChannelsPage() {
               <p className="mt-1 text-[13px] text-muted">Use o número que você já tem. Conecta em segundos, escaneando o QR Code no celular.</p>
             </div>
           </div>
-          {isWebApp && !real.available ? (
-            <div className="mx-5 rounded-xl border border-dashed border-border-strong bg-surface-2 p-4 text-[13px] leading-6 text-muted">
-              <b className="text-foreground">Disponível no aplicativo para Windows.</b> A conexão por QR Code roda no computador da empresa. Instale o app, entre com esta mesma conta e conecte o número por lá.
-            </div>
-          ) : (
           <div className="mx-5 flex items-center gap-3 rounded-xl border border-border p-3">
             <span className="relative flex size-2.5">
               {wa === 'conectado' && <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />}
               <span className={cn('relative inline-flex size-2.5 rounded-full', wa === 'conectado' ? 'bg-success' : wa === 'reconectando' ? 'bg-warning' : 'bg-danger')} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-semibold">{real.available && !real.state.me ? 'Nenhum número conectado' : `${waNumber} · ${info.name}`}</p>
+              <p className="truncate text-[13.5px] font-semibold">{real.available && real.state.me ? `${waNumber} · ${info.name}` : wa === 'conectado' ? `${waNumber} · ${info.name}` : 'Nenhum número conectado'}</p>
               <p className="text-xs text-muted">
-                {wa === 'conectado'
+                {isWebApp && !real.available
+                  ? 'Entre na sua conta para iniciar uma conexão real.'
+                  : wa === 'conectado'
                   ? real.available ? 'Conectado · recebendo e enviando mensagens' : 'Conectado · última mensagem há 1 min'
                   : wa === 'reconectando'
                     ? real.state.status === 'qr' ? 'Aguardando leitura do QR Code' : 'Conectando…'
@@ -103,21 +95,14 @@ export function ChannelsPage() {
               </>
             )}
           </div>
-          )}
           <div className="m-5 mt-3 flex gap-2.5 rounded-xl bg-warning-soft p-3 text-[12.5px] text-warning">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
             <p>Este método não é oficial da Meta. Envio em massa ou para quem não tem seu número salvo pode causar <b>bloqueio do número</b>. O IC Chat limita o ritmo de envio para proteger você.</p>
           </div>
           <div className="mt-auto border-t border-border p-4">
-            {isWebApp && !real.available ? desktopDownloadUrl ? (
-              <a href={desktopDownloadUrl} className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-border px-4 text-sm font-medium transition hover:bg-surface-2">
-                <ArrowDownToLine className="size-4" /> Baixar aplicativo para Windows
-              </a>
-            ) : (
-              <p className="text-center text-xs text-muted">Conecte seu WhatsApp pelo aplicativo para Windows.</p>
-            ) : (
-              <Button variant="outline" className="w-full" onClick={() => setQrOpen(true)}><Plus /> Conectar outro número</Button>
-            )}
+            {wa === 'conectado'
+              ? <p className="text-center text-xs text-muted">Um número de WhatsApp conectado por empresa.</p>
+              : <Button variant="outline" className="w-full" onClick={() => setQrOpen(true)}><Plus /> Conectar WhatsApp pelo QR Code</Button>}
           </div>
         </Card>
 
@@ -128,27 +113,13 @@ export function ChannelsPage() {
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="font-semibold">WhatsApp Oficial (API da Meta)</p>
-                <Badge tone="success"><ShieldCheck /> Oficial</Badge>
+                <Badge tone="neutral">Em desenvolvimento</Badge>
               </div>
-              <p className="mt-1 text-[13px] text-muted">Sem risco de bloqueio, com templates aprovados e selo de empresa. Exige CNPJ e conta Meta Business.</p>
+              <p className="mt-1 text-[13px] text-muted">A integração oficial ainda não está disponível no IC Chat. Para conectar agora, use o WhatsApp via QR Code com a Evolution API configurada pelo Super Admin.</p>
             </div>
           </div>
-          <ul className="mx-5 flex flex-col gap-2 text-[13px]">
-            {['Respostas em até 24h: grátis', 'Lembretes e campanhas com templates (cobrados pela Meta)', 'Pode continuar usando o app WhatsApp Business no celular'].map((t) => (
-              <li key={t} className="flex items-center gap-2 text-muted">
-                <span className="size-1.5 rounded-full bg-success" /> {t}
-              </li>
-            ))}
-          </ul>
           <div className="mt-auto border-t border-border p-4 pt-4">
-            {official ? (
-              <div className="flex items-center gap-2">
-                <Badge tone="success" size="md"><ShieldCheck /> Conectado · ID {official.phoneId}</Badge>
-                <Button variant="ghost" size="sm" className="ml-auto text-danger" onClick={() => { setOfficial(null); toast.success('WhatsApp Oficial desconectado') }}>Desconectar</Button>
-              </div>
-            ) : (
-              <Button className="w-full" disabled={isWebApp} title={isWebApp ? 'A ligação com a API oficial da Meta é feita com o suporte' : undefined} onClick={() => setOfficialOpen(true)}>{isWebApp ? 'Em breve nesta versão' : 'Conectar WhatsApp Oficial'}</Button>
-            )}
+            <Button className="w-full" disabled title="A conexão da API Oficial ainda não está disponível no IC Chat.">Integração em desenvolvimento</Button>
           </div>
         </Card>
       </div>
@@ -192,15 +163,6 @@ export function ChannelsPage() {
         onOpenChange={setQrOpen}
         real={real.available ? real : undefined}
       />
-      <OfficialDialog
-        open={officialOpen}
-        onOpenChange={setOfficialOpen}
-        onConnected={(phoneId) => {
-          setOfficial({ phoneId })
-          setOfficialOpen(false)
-          toast.success('WhatsApp Oficial conectado', { description: `Número ${phoneId}` })
-        }}
-      />
       <Dialog
         open={confirmOff}
         onOpenChange={setConfirmOff}
@@ -211,9 +173,14 @@ export function ChannelsPage() {
             <Button variant="outline" onClick={() => setConfirmOff(false)}>Cancelar</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (real.available) void real.logout()
-                else setWa('desconectado')
+              onClick={async () => {
+                try {
+                  if (real.available) await real.logout()
+                  else setWa('desconectado')
+                } catch (e) {
+                  toast.error('Não foi possível desconectar', { description: String(e) })
+                  return
+                }
                 setConfirmOff(false)
                 toast.success('WhatsApp desconectado')
               }}
@@ -257,7 +224,7 @@ function QrDialog({
   const [pairing, setPairing] = useState(false)
   // WhatsApp real: inicia a conexão ao abrir e fecha sozinho quando o celular conectar
   useEffect(() => {
-    if (open && real && real.state.status === 'desconectado') void real.start()
+    if (open && real && real.state.status === 'desconectado') void real.start().catch((e) => toast.error('Não foi possível iniciar a conexão', { description: String(e) }))
   }, [open])
   useEffect(() => {
     if (open && real?.state.status === 'conectado') onOpenChange(false)
@@ -284,11 +251,11 @@ function QrDialog({
       title="Conectar WhatsApp"
       description={mode === 'qr' ? 'Escaneie o código com o celular que tem o WhatsApp da empresa.' : 'Conecte digitando um código no celular, sem câmera.'}
       footer={
-        real ? <>
+        real && window.icchat?.wa ? <>
           <Button variant="ghost" className="mr-auto" onClick={() => setMode(mode === 'qr' ? 'codigo' : 'qr')}>
             {mode === 'qr' ? <><Smartphone /> Conectar com código de 8 dígitos</> : <><QrCode /> Voltar para o QR Code</>}
           </Button>
-        </> : <p className="text-sm text-muted">A conexão real está disponível no aplicativo para Windows.</p>
+        </> : real ? <p className="text-sm text-muted">Entre na sua conta e confirme a configuração da Evolution API para gerar um QR Code real.</p> : null
       }
     >
       {mode === 'codigo' ? (
@@ -299,7 +266,7 @@ function QrDialog({
               <Button
                 disabled={pairing || phone.replace(/\D/g, '').length < 10}
                 onClick={async () => {
-                  if (real && window.icchat) {
+                  if (real && window.icchat?.wa) {
                     setPairing(true)
                     const r = await window.icchat.wa.pair(phone.replace(/\D/g, '').replace(/^(?!55)/, '55'))
                     setPairing(false)
@@ -338,7 +305,7 @@ function QrDialog({
                 {real.state.status === 'conectado' ? 'Conectado!' : 'Gerando QR Code…'}
               </div>
             )
-          ) : <p className="p-4 text-center text-xs text-slate-600">Use o aplicativo para Windows para gerar um QR Code real.</p>}
+          ) : <p className="p-4 text-center text-xs text-slate-600">Entre na sua conta para gerar um QR Code real neste navegador.</p>}
           <div className="absolute top-1/2 left-1/2 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-white shadow">
             <ChannelBadge kind="whatsapp" size={34} className="ring-0" />
           </div>
@@ -361,65 +328,6 @@ function QrDialog({
         </ol>
       </div>
       )}
-    </Dialog>
-  )
-}
-
-function OfficialDialog({ open, onOpenChange, onConnected }: { open: boolean; onOpenChange: (v: boolean) => void; onConnected: (phoneId: string) => void }) {
-  const [token, setToken] = useState('')
-  const [phoneId, setPhoneId] = useState('')
-  const [waba, setWaba] = useState('')
-  const [testing, setTesting] = useState(false)
-  const valid = token.trim().length > 20 && /^\d{6,}$/.test(phoneId.trim()) && /^\d{6,}$/.test(waba.trim())
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Conectar WhatsApp Oficial"
-      description="Cole os dados do seu app na Meta for Developers."
-      footer={
-        <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button
-            disabled={!valid || testing}
-            onClick={() => {
-              setTesting(true)
-              setTimeout(() => {
-                setTesting(false)
-                onConnected(phoneId.trim())
-              }, 1500)
-            }}
-          >
-            {testing ? <Loader2 className="animate-spin" /> : null} Testar e conectar
-          </Button>
-        </>
-      }
-    >
-      <div className="mb-4 flex gap-2.5 rounded-xl bg-primary-soft p-3 text-[12.5px] text-primary">
-        <Info className="mt-0.5 size-4 shrink-0" />
-        <p>
-          É necessário ter <b>CNPJ</b> e uma conta no <b>Meta Business</b> verificada.{' '}
-          <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold underline">
-            Ver passo a passo <ExternalLink className="size-3" />
-          </a>
-        </p>
-      </div>
-      <div className="flex flex-col gap-4">
-        <Field label="Token de acesso permanente" hint="Gerado em Usuários do sistema no Meta Business">
-          <Input type="password" placeholder="EAAG…" value={token} onChange={(e) => setToken(e.target.value)} />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="ID do número (Phone Number ID)">
-            <Input placeholder="1234567890" value={phoneId} onChange={(e) => setPhoneId(e.target.value)} />
-          </Field>
-          <Field label="ID da conta (WABA ID)">
-            <Input placeholder="9876543210" value={waba} onChange={(e) => setWaba(e.target.value)} />
-          </Field>
-        </div>
-        <Field label="URL do webhook (copie para a Meta)">
-          <Input readOnly value="https://hooks.icchat.itacondo.com.br/wa/studio-bella" icon={<QrCode />} />
-        </Field>
-      </div>
     </Dialog>
   )
 }

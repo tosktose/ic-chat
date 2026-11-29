@@ -22,11 +22,12 @@ export interface SeoPage {
 }
 
 export const HOME_FAQ: FaqItem[] = [
-  { q: 'O que é um chatbot com IA para WhatsApp?', a: 'É um assistente virtual que responde seus clientes automaticamente, a qualquer hora, usando inteligência artificial. No IC Chat ele conhece os serviços, preços e horários da sua empresa, sugere horários livres e passa a conversa para uma pessoa da equipe quando o cliente pede ou quando a situação exige.' },
+  { q: 'O que é um chatbot com IA para WhatsApp?', a: 'É um assistente virtual que responde seus clientes automaticamente enquanto o IC Chat está aberto, usando inteligência artificial. No IC Chat ele conhece os serviços, preços e horários cadastrados, sugere horários livres e passa a conversa para uma pessoa da equipe quando o cliente pede ou quando a situação exige.' },
   { q: 'O IC Chat serve para pequenas empresas?', a: 'Sim. Foi pensado para pequenas e médias empresas que atendem pelo WhatsApp: clínicas, salões, barbearias, pet shops, lojas e prestadores de serviço. Você começa com 7 dias grátis, sem cartão de crédito.' },
   { q: 'Como funciona o teste grátis de 7 dias?', a: 'Você cria a conta, usa todas as funcionalidades por 7 dias e só escolhe um plano se quiser continuar. Não pedimos cartão de crédito para começar.' },
-  { q: 'Preciso instalar alguma coisa?', a: 'A versão online funciona direto no navegador. Para conectar o número do WhatsApp por QR Code, usamos o aplicativo IC Chat para Windows, que você baixa na própria página.' },
-  { q: 'Quanto custa o IC Chat?', a: 'Os planos começam em R$ 79 por mês (Start), com o Pro a R$ 149 e o Business a R$ 299. Todos incluem créditos de IA por mês; se precisar de mais, você compra pacotes avulsos.' },
+  { q: 'Preciso instalar alguma coisa?', a: 'A versão online funciona direto no navegador e pode conectar o WhatsApp por QR Code. Também existe o aplicativo para Windows, que você baixa na própria página.' },
+  { q: 'Quanto custa o IC Chat?', a: 'Há três planos mensais (Start, Pro e Business), com os valores atualizados na seção Planos desta página. Todos têm 7 dias grátis, sem cartão, e incluem lembretes com confirmação, sinal por PIX e agendamento online.' },
+  { q: 'Como funcionam os lembretes e a confirmação?', a: 'O cliente recebe a mensagem no WhatsApp 24 horas e 2 horas antes do horário e responde 1 para confirmar ou 2 para remarcar. Com o aplicativo para Windows e o WhatsApp conectado, os lembretes saem sozinhos; no navegador, ficam numa lista para enviar com um clique.' },
   { q: 'Meus dados ficam seguros e seguem a LGPD?', a: 'Os dados de cada empresa ficam separados, com regras de acesso no banco de dados, e o tratamento segue a Lei Geral de Proteção de Dados. Veja a Política de Privacidade para os detalhes e para exercer seus direitos.' },
   { q: 'O que acontece depois dos 7 dias de teste?', a: 'Você escolhe o plano que faz sentido para a sua empresa. Sem uma assinatura ativa, o acesso aos dados fica suspenso até a regularização, e nada é apagado.' }
 ]
@@ -52,7 +53,7 @@ export const SEO_PAGES: SeoPage[] = [
   {
     path: '/chatbot-whatsapp-ia',
     title: 'Chatbot com IA para WhatsApp | IC Chat',
-    description: 'Chatbot com inteligência artificial para WhatsApp: responde clientes 24h, sugere horários e passa para sua equipe na hora certa. Teste grátis por 7 dias.',
+    description: 'Chatbot de IA para WhatsApp: responde enquanto o IC Chat está aberto, sugere horários e passa a conversa à equipe. Teste grátis por 7 dias.',
     index: true,
     changefreq: 'monthly',
     priority: '0.9',
@@ -67,7 +68,7 @@ export const SEO_PAGES: SeoPage[] = [
     faq: [
       { q: 'O chatbot substitui meus atendentes?', a: 'Não. Ele cuida das perguntas repetidas e da triagem, e passa para uma pessoa quando o cliente pede ou quando o assunto exige. A equipe ganha tempo para o que realmente fecha venda.' },
       { q: 'Posso personalizar o que a IA responde?', a: 'Sim. Você escolhe o nome, o tom de voz e escreve instruções próprias. A IA usa os serviços, preços e horários que você cadastrou.' },
-      { q: 'Como conecto o chatbot ao WhatsApp?', a: 'A conexão do número é feita pelo aplicativo IC Chat para Windows, escaneando um QR Code. A versão online organiza contatos, funil, agenda e créditos de IA.' },
+      { q: 'Como conecto o chatbot ao WhatsApp?', a: 'Conecte seu número por QR Code pelo navegador ou pelo aplicativo IC Chat para Windows. A conexão web requer a Evolution API configurada pelo Super Admin.' },
       { q: 'Quanto custa um chatbot com IA no IC Chat?', a: 'Os planos começam em R$ 79 por mês e já incluem créditos de IA. Pacotes avulsos estão disponíveis para quem consome mais.' }
     ]
   },

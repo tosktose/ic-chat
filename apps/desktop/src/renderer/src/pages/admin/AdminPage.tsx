@@ -359,7 +359,7 @@ function NewTenantDialog({ mode, onClose }: { mode: false | 'cliente' | 'teste';
         </div>
       </Section>
       <Section n={4} title="Plano e licença">
-        <Field label="Plano" hint="Start 3 PCs · Pro 10 PCs · Business ilimitado">
+        <Field label="Plano" hint="Usuários: Start 3 · Pro 10 · Business sem limite. Dispositivos têm limites próprios por plano.">
           <Select value={f.plan} onChange={(e) => set('plan', e.target.value as Plan)}><option>Start</option><option>Pro</option><option>Business</option></Select>
         </Field>
         <Field label="Tipo">

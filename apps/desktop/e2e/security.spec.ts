@@ -55,7 +55,7 @@ test.describe('Segurança', () => {
   })
 
   test('cabeçalhos de segurança estão ativos (somente no site publicado)', async ({ request, baseURL }) => {
-    test.skip(!baseURL || /localhost|127\.0\.0\.1/.test(baseURL), 'cabeçalhos vêm da Vercel')
+    test.skip(!baseURL || /localhost|127\.0\.0\.1/.test(baseURL), 'cabeçalhos vêm do Cloudflare Pages')
     const h = (await request.get('/')).headers()
     expect(h['content-security-policy']).toContain("frame-ancestors 'none'")
     expect(h['content-security-policy']).toContain("object-src 'none'")
@@ -67,7 +67,7 @@ test.describe('Segurança', () => {
   })
 
   test('a CSP não bloqueia nada nas páginas principais (somente publicado)', async ({ page, baseURL }) => {
-    test.skip(!baseURL || /localhost|127\.0\.0\.1/.test(baseURL), 'CSP vem da Vercel')
+    test.skip(!baseURL || /localhost|127\.0\.0\.1/.test(baseURL), 'CSP vem do Cloudflare Pages')
     const violations: string[] = []
     page.on('console', (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text()) })
     for (const p of ['/', '/login', '/cadastro', '/privacidade', '/pagina-inexistente']) {

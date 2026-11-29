@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { users as demoUsers, type User } from '@/data/mock'
 import { useAuth } from '@/lib/auth'
-import { isWebApp, supabase } from '@/lib/supabase'
+import { supabase } from '@/lib/supabase'
 
 /** Equipe da empresa: no app de demonstração vêm os exemplos; na versão web vêm do banco (tenant_members). */
 /** Busca um usuário pelo id: equipe real na web, exemplos só no app de demonstração. */
@@ -15,9 +15,10 @@ export function useTeam(): User[] {
   const [members, setMembers] = useState<User[]>([])
 
   useEffect(() => {
-    if (!isWebApp || !supabase || !session) { setMembers([]); return }
+    if (!supabase || !session) { setMembers([]); return }
+    const client = supabase
     let alive = true
-    void supabase.schema('ic_chat').from('tenant_members').select('user_id, role, display_name').order('created_at')
+    const load = () => void client.schema('ic_chat').from('tenant_members').select('user_id, role, display_name').order('created_at')
       .then(({ data, error }) => {
         if (!alive || error) return
         setMembers((data ?? []).map((m) => ({
@@ -28,8 +29,12 @@ export function useTeam(): User[] {
           activeChats: 0
         })))
       })
-    return () => { alive = false }
+    load()
+    window.addEventListener('icchat:team-refresh', load)
+    const channel = client.channel(`team-${session.user.id}-${crypto.randomUUID()}`).on('postgres_changes',
+      { event: '*', schema: 'ic_chat', table: 'tenant_members' }, load).subscribe()
+    return () => { alive = false; window.removeEventListener('icchat:team-refresh', load); void client.removeChannel(channel) }
   }, [session])
 
-  return isWebApp ? members : demoUsers
+  return supabase && session ? members : demoUsers
 }

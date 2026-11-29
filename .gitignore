@@ -36,3 +36,7 @@ electron.vite.config.*.mjs
 # Testes e2e (relatorios gerados)
 apps/desktop/e2e/report/
 apps/desktop/e2e/results/
+test-results/
+
+# Estado local da Supabase CLI
+supabase/.temp/

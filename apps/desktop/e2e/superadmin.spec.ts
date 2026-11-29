@@ -18,7 +18,7 @@ async function mockAdmin(page: Page) {
   const writes: { table: string; body: unknown }[] = []
   let settings = [
     { key: 'company_name', value: 'ItaCondo' }, { key: 'support_email', value: 'itacondo@gmail.com' },
-    { key: 'support_whatsapp', value: '' }, { key: 'site_url', value: 'https://ic-chat-desktop.vercel.app' }
+    { key: 'support_whatsapp', value: '' }, { key: 'site_url', value: 'https://www.icchat.com.br' }
   ]
   await fakeSession(page, 'superadmin@itacondo.com.br')
   const json = (body: unknown) => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) })
