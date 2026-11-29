@@ -54,7 +54,7 @@ async function evolutionError(error: unknown): Promise<Error> {
 
 export function WhatsAppProvider({ children }: { children: ReactNode }) {
   const api = window.icchat?.wa
-  const { session } = useAuth()
+  const { session, isPlatformAdmin, tenantRole, loading: authLoading } = useAuth()
   const webAvailable = isWebApp && Boolean(supabase)
   const [state, setState] = useState<WaStateDTO>({ status: 'desconectado' })
   const data = useData()
@@ -114,7 +114,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!api) {
-      if (!webAvailable || !session) return
+      if (!webAvailable || !session || authLoading || isPlatformAdmin) return
       let alive = true
       let refreshing = false
       const cursorKey = `icchat.wa.cursor.${session.user.id}`
@@ -125,7 +125,9 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         try {
           const [status, batch] = await Promise.all([
             supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'state' } }),
-            supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'pull', after: eventCursor.current } })
+            tenantRole === 'agent'
+              ? Promise.resolve({ error: null, data: null })
+              : supabase!.functions.invoke('whatsapp-evolution', { body: { action: 'pull', after: eventCursor.current } })
           ])
           if (!alive) return
           if (!status.error && status.data) setState(status.data as WaStateDTO)
@@ -163,7 +165,7 @@ export function WhatsAppProvider({ children }: { children: ReactNode }) {
         dataRef.current.updateMessageByWaId(a.id, { status: a.status })
       }
     })
-  }, [api, onIncoming, session, webAvailable])
+  }, [api, onIncoming, session, webAvailable, authLoading, isPlatformAdmin, tenantRole])
 
   const value = useMemo<Ctx>(
     () => ({

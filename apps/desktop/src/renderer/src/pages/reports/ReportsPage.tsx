@@ -63,9 +63,12 @@ interface Built {
 
 export function ReportsPage() {
   useData() // nomes dos clientes atualizam quando os contatos carregam
-  const { me, resolveUser } = useAppState()
+  const { me, resolveUser, license } = useAppState()
   const { info, professionals, services, professionalById } = useCompany()
-  const [kind, setKind] = useState<Kind>('agendamentos')
+  const [selectedKind, setKind] = useState<Kind>('agendamentos')
+  const essentialOnly = license.plan === 'Start' && license.state !== 'teste'
+  const availableKinds = essentialOnly ? KINDS.filter(({ value }) => value === 'agendamentos') : KINDS
+  const kind = essentialOnly ? 'agendamentos' : selectedKind
   const [preset, setPreset] = useState<Preset>('30d')
   const [custom, setCustom] = useState({ from: addDays(TODAY, -29), to: TODAY })
   const [f, setF] = useState({ pro: '', service: '', status: '', origin: '', channel: '', handler: '' })
@@ -395,7 +398,7 @@ export function ReportsPage() {
     >
       {/* Tipo de relatório */}
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
-        {KINDS.map((k) => (
+        {availableKinds.map((k) => (
           <button
             key={k.value}
             onClick={() => {
