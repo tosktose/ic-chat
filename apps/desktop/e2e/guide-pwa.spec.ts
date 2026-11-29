@@ -35,3 +35,16 @@ test('instalador Windows redireciona visitante para o login', async ({ page }) =
   await expect(page).toHaveURL(/\/login$/)
   await expect(page.getByRole('link', { name: 'Baixar para Windows' })).toHaveCount(0)
 })
+
+test('convite PWA aparece após cookies e pode ser reaberto', async ({ page }) => {
+  await page.goto('/')
+  const invitation = page.getByRole('dialog', { name: 'Instalar o IC Chat' })
+  await expect(invitation).toHaveCount(0)
+  await page.getByRole('button', { name: 'Somente necessários' }).click()
+  await expect(invitation).toBeVisible()
+  await invitation.getByRole('button', { name: 'Agora não' }).click()
+  await page.reload()
+  await expect(invitation).toHaveCount(0)
+  await page.getByRole('button', { name: 'Instalar versão web' }).click()
+  await expect(invitation).toBeVisible()
+})
