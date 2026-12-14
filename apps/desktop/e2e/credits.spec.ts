@@ -140,7 +140,7 @@ test.describe('Cliente · Créditos de IA', () => {
     await expect(page.getByText('Sem créditos')).toBeVisible()
   })
 
-  test('comprar pacote chama o checkout com o pacote e vai ao Mercado Pago', async ({ page }) => {
+  test('comprar pacote chama o checkout com o pacote e vai ao link de pagamento', async ({ page }) => {
     await mockCustomer(page)
     let body = ''
     await page.route('**/functions/v1/create-checkout', (r) => { body = r.request().postData() ?? ''; return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ url: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=PACK-1' }) }) })

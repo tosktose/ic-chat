@@ -48,6 +48,12 @@ Os convites respeitam o limite de usuários do plano (Start 3, Pro 10 e Business
 - Os planos Start (R$ 79), Pro (R$ 149) e Business (R$ 299) estão ativos no banco e correspondem aos preços exibidos no site.
 - A migration `20261129112439_plan_entitlements.sql` alinha os textos dos planos e os créditos incluídos: Start 0, Pro 1.000 e Business 5.000 créditos de IA por mês. Os preços e limites de usuários/dispositivos não foram alterados.
 - `create-checkout` e `mp-webhook` estão ativos. O token configurado no Super Admin está em **modo de produção** e a assinatura do webhook está preenchida. Não faça teste de checkout com essa credencial; use credenciais e ambiente de teste do Mercado Pago antes de simular uma compra.
+- **Asaas (gateway novo):** a migration `20261214190000_asaas_billing.sql` e as funções `create-checkout` e `asaas-webhook` passam a cobrar pelo Asaas. Planos viram assinatura recorrente (cartão e Pix Automático renovam sozinhos; Pix e boleto avulsos recebem a fatura do mês) e pacotes de créditos viram cobrança avulsa. Na primeira compra, o site pede o CPF ou CNPJ da empresa, porque o Asaas exige.
+  1. Aplicar a migration (é aditiva: o Mercado Pago continua funcionando).
+  2. Publicar as funções: `supabase functions deploy create-checkout` e `supabase functions deploy asaas-webhook --no-verify-jwt`.
+  3. No Asaas (sandbox primeiro), criar o webhook para `https://umnoiivuntnvsxkysvrr.supabase.co/functions/v1/asaas-webhook`, com os eventos de Cobranças e Assinaturas, e gerar um token de autenticação.
+  4. No Super Admin → Integrações → Cobrança (Asaas), preencher a chave da API (`$aact_hmlg_…` usa o sandbox e `$aact_prod_…` usa a produção) e o token do webhook. Com a chave preenchida, o checkout passa a usar o Asaas.
+  5. Para voltar ao Mercado Pago, basta preencher "Gateway em uso" com `mercadopago`.
 - `resend_api_key` e `email_from` não estão configurados no painel do servidor. Avisos que dependem do Resend não podem ser considerados ativos até preencher e validar esses dois campos.
 
 ### Afiliados

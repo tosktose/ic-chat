@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Badge, Card, CardHeader, Progress } from '@/components/ui/misc'
 import { myAiSummary, type AiPack, type AiSummary } from '@/lib/admin-api'
 import { startPackCheckout } from '@/lib/billing'
+import { DocumentDialog } from '@/components/billing/DocumentDialog'
 import { supabase } from '@/lib/supabase'
 import { useAppState } from '@/lib/app-state'
 import { brl, cn } from '@/lib/utils'
@@ -21,6 +22,7 @@ export function AiCreditsCard() {
   const [packs, setPacks] = useState<AiPack[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
+  const [askDoc, setAskDoc] = useState<{ pack: string; invalid: boolean } | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -36,11 +38,13 @@ export function AiCreditsCard() {
   }, [])
   useEffect(() => { void load() }, [load])
 
-  const buy = async (id: string) => {
+  const buy = async (id: string, cpfCnpj?: string) => {
     setBusy(id)
-    const r = await startPackCheckout(id)
+    const r = await startPackCheckout(id, cpfCnpj)
     if (r.url) { window.location.assign(r.url); return }
     setBusy('')
+    if (r.needsDocument) { setAskDoc({ pack: id, invalid: r.needsDocument === 'invalid' }); return }
+    setAskDoc(null)
     toast.error('Não foi possível iniciar a compra', { description: r.error })
   }
 
@@ -76,7 +80,7 @@ export function AiCreditsCard() {
               </Button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-muted">Pagamento pelo Mercado Pago (Pix ou cartão). Os créditos entram assim que o pagamento é aprovado.</p>
+          <p className="mt-2 text-[11px] text-muted">Pagamento por Pix, boleto ou cartão. Os créditos entram assim que o pagamento é aprovado.</p>
         </div>
       )}
 
@@ -97,6 +101,13 @@ export function AiCreditsCard() {
           </ul>
         </details>
       )}
+      <DocumentDialog
+        open={askDoc !== null}
+        invalid={askDoc?.invalid}
+        busy={!!busy}
+        onCancel={() => setAskDoc(null)}
+        onSubmit={(doc) => askDoc && buy(askDoc.pack, doc)}
+      />
     </Card>
   )
 }

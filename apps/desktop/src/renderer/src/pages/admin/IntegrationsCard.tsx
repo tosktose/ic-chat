@@ -11,8 +11,17 @@ interface Group { title: string; icon: typeof Bot; blurb: string; fields: FieldD
 
 const GROUPS: Group[] = [
   {
-    title: 'Cobrança (Mercado Pago)', icon: Wallet,
-    blurb: 'Quem assina ou compra créditos paga pelo Mercado Pago. As chaves ficam só no servidor. Use primeiro as chaves de TESTE; depois troque pelas de produção.',
+    title: 'Cobrança (Asaas)', icon: Wallet,
+    blurb: 'Gateway principal. Planos viram assinatura recorrente (cartão e Pix Automático renovam sozinhos) e pacotes de créditos viram cobrança avulsa. A chave de sandbox ($aact_hmlg_) usa o ambiente de testes; a de produção ($aact_prod_), o real.',
+    fields: [
+      { key: 'asaas_api_key', label: 'Chave da API', hint: 'Asaas → Integrações → Chaves de API. Começa com $aact_.', placeholder: '$aact_…', secret: true },
+      { key: 'asaas_webhook_token', label: 'Token do webhook', hint: 'Asaas → Integrações → Webhooks. Endereço: …supabase.co/functions/v1/asaas-webhook, eventos de Cobranças e Assinaturas. Cole aqui o mesmo "Token de autenticação" (32 a 255 caracteres).', placeholder: 'token', secret: true },
+      { key: 'payment_provider', label: 'Gateway em uso', hint: 'asaas ou mercadopago. Vazio = Asaas se a chave acima estiver preenchida. Voltar para mercadopago desfaz a troca sem mexer em nada.', placeholder: 'asaas' }
+    ]
+  },
+  {
+    title: 'Cobrança (Mercado Pago, reserva)', icon: Wallet,
+    blurb: 'Usado só se o gateway em uso for mercadopago. As chaves ficam só no servidor.',
     fields: [
       { key: 'mp_access_token', label: 'Access Token', hint: 'Mercado Pago → Suas integrações → Credenciais. Começa com APP_USR- ou TEST-.', placeholder: 'APP_USR-…', secret: true },
       { key: 'mp_public_key', label: 'Public Key (opcional)', hint: 'Chave pública da mesma aplicação. Só é usada se o checkout passar a ser dentro do site.', placeholder: 'APP_USR-…' },
