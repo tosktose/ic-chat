@@ -36,31 +36,70 @@ const messages: Record<string, string> = {
   apenas_gerentes_podem_assinar: 'Somente gerentes podem contratar o plano.',
   empresa_nao_encontrada: 'Não encontramos a sua empresa. Fale com o suporte.',
   plano_invalido: 'Este plano ou pacote não está disponível.',
+  checkout_indisponivel: 'O pagamento está indisponível agora. Tente novamente em instantes.',
+  assinatura_ja_ativa: 'Você já tem esta assinatura ativa, e ela renova automaticamente. Não há fatura em aberto agora.',
+  cpf_cnpj_invalido: 'CPF ou CNPJ inválido. Confira os números e tente de novo.',
+  asaas_recusou: 'O Asaas não aceitou o pedido. Tente novamente em instantes.',
   mercado_pago_recusou: 'O Mercado Pago não aceitou o pedido. Tente novamente em instantes.'
 }
 
-/** Pede ao servidor um link de pagamento do Mercado Pago para o plano escolhido. */
-export async function startCheckout(plan: PlanId): Promise<{ url?: string; error?: string }> {
+export interface CheckoutResult {
+  url?: string
+  error?: string
+  /** O gateway (Asaas) precisa do CPF ou CNPJ da empresa antes de cobrar. */
+  needsDocument?: 'missing' | 'invalid'
+}
+
+async function callCheckout(body: Record<string, unknown>): Promise<CheckoutResult & { data?: Record<string, unknown> }> {
   if (!supabase) return { error: 'Supabase não configurado.' }
-  const { data, error } = await supabase.functions.invoke('create-checkout', { body: { plan } })
+  const { data, error } = await supabase.functions.invoke('create-checkout', { body })
   if (error) {
     let code = ''
     try { code = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* sem corpo */ }
+    if (code === 'cpf_cnpj_obrigatorio') return { needsDocument: 'missing' }
+    if (code === 'cpf_cnpj_invalido') return { needsDocument: 'invalid', error: messages[code] }
     return { error: messages[code] ?? 'Não foi possível falar com o servidor de pagamento. Tente novamente.' }
   }
-  if (!data?.url) return { error: 'O servidor não devolveu o link de pagamento.' }
-  return { url: String(data.url) }
+  return { data: (data ?? {}) as Record<string, unknown> }
+}
+
+async function checkoutLink(body: Record<string, unknown>): Promise<CheckoutResult> {
+  const r = await callCheckout(body)
+  if (!r.data) return r
+  if (!r.data.url) return { error: 'O servidor não devolveu o link de pagamento.' }
+  return { url: String(r.data.url) }
+}
+
+/** Pede ao servidor o link de pagamento do plano escolhido (Asaas ou Mercado Pago, conforme o servidor). */
+export function startCheckout(plan: PlanId, cpfCnpj?: string): Promise<CheckoutResult> {
+  return checkoutLink(cpfCnpj ? { plan, cpfCnpj } : { plan })
 }
 
 /** Pede ao servidor o link de pagamento de um pacote de créditos de IA. */
-export async function startPackCheckout(pack: string): Promise<{ url?: string; error?: string }> {
-  if (!supabase) return { error: 'Supabase não configurado.' }
-  const { data, error } = await supabase.functions.invoke('create-checkout', { body: { pack } })
-  if (error) {
-    let code = ''
-    try { code = (await (error as { context?: Response }).context?.json())?.error ?? '' } catch { /* sem corpo */ }
-    return { error: messages[code] ?? 'Não foi possível falar com o servidor de pagamento. Tente novamente.' }
-  }
-  if (!data?.url) return { error: 'O servidor não devolveu o link de pagamento.' }
-  return { url: String(data.url) }
+export function startPackCheckout(pack: string, cpfCnpj?: string): Promise<CheckoutResult> {
+  return checkoutLink(cpfCnpj ? { pack, cpfCnpj } : { pack })
+}
+
+/** Cancela a renovação automática. O período já pago continua valendo até o fim. */
+export async function cancelAutoRenewal(): Promise<{ error?: string }> {
+  const r = await callCheckout({ action: 'cancel_renewal' })
+  return r.data ? {} : { error: r.error ?? 'Não foi possível cancelar agora.' }
+}
+
+export interface AutoRenewal { plan: string; cycle: string; value: number }
+
+/** Assinatura recorrente ativa da empresa (Asaas), se houver. */
+export async function fetchAutoRenewal(): Promise<AutoRenewal | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.schema('ic_chat').from('billing_subscriptions')
+    .select('plan, cycle, value').eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle()
+  if (error || !data) return null
+  return { plan: String(data.plan), cycle: String(data.cycle), value: Number(data.value) }
+}
+
+/** Só dígitos, com a máscara de CPF (11) ou CNPJ (14) enquanto digita. */
+export function formatCpfCnpj(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 14)
+  if (d.length <= 11) return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+  return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2')
 }

@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Check, CheckCircle2, Clock, CreditCard, Loader2, ShieldCheck, XCircle } from 'lucide-react'
+import { Check, CheckCircle2, Clock, CreditCard, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Page } from '@/components/layout/Page'
 import { Button } from '@/components/ui/button'
 import { Badge, Card } from '@/components/ui/misc'
 import { useAppState } from '@/lib/app-state'
-import { discountedPlanPrice, startCheckout, type PlanId } from '@/lib/billing'
+import { DocumentDialog } from '@/components/billing/DocumentDialog'
+import { cancelAutoRenewal, discountedPlanPrice, fetchAutoRenewal, startCheckout, type AutoRenewal, type PlanId } from '@/lib/billing'
 import { usePlans } from '@/lib/platform'
 import { isWebApp } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -19,11 +20,16 @@ const stateText = {
   restrito: () => 'Acesso suspenso por falta de pagamento'
 } as const
 
-/** Tela de contratação: o usuário escolhe o plano e paga no Mercado Pago (Pix ou cartão). */
+/** Tela de contratação: o usuário escolhe o plano e paga com Pix, boleto ou cartão. A liberação é automática. */
 export function SubscribePage() {
   const { license } = useAppState()
   const [busy, setBusy] = useState<PlanId | null>(null)
+  const [askDoc, setAskDoc] = useState<{ plan: PlanId; invalid: boolean } | null>(null)
+  const [renewal, setRenewal] = useState<AutoRenewal | null>(null)
+  const [cancelling, setCancelling] = useState(false)
   const planList = usePlans()
+
+  useEffect(() => { if (isWebApp) void fetchAutoRenewal().then(setRenewal) }, [])
 
   if (!isWebApp) {
     return (
@@ -33,21 +39,39 @@ export function SubscribePage() {
     )
   }
 
-  const pay = async (plan: PlanId) => {
+  const pay = async (plan: PlanId, cpfCnpj?: string) => {
     setBusy(plan)
-    const r = await startCheckout(plan)
+    const r = await startCheckout(plan, cpfCnpj)
     if (r.url) { window.location.assign(r.url); return }
     setBusy(null)
+    if (r.needsDocument) { setAskDoc({ plan, invalid: r.needsDocument === 'invalid' }); return }
+    setAskDoc(null)
     toast.error('Não foi possível iniciar o pagamento', { description: r.error })
+  }
+
+  const cancelRenewal = async () => {
+    if (!window.confirm('Cancelar a renovação automática? Seu plano continua valendo até o fim do período já pago.')) return
+    setCancelling(true)
+    const r = await cancelAutoRenewal()
+    setCancelling(false)
+    if (r.error) { toast.error('Não foi possível cancelar', { description: r.error }); return }
+    setRenewal(null)
+    toast.success('Renovação automática cancelada.')
   }
 
   const label = stateText[license.state](license.daysLeft)
   return (
-    <Page title="Assinatura" description="Escolha o plano e pague com Pix ou cartão pelo Mercado Pago. A liberação é automática.">
+    <Page title="Assinatura" description="Escolha o plano e pague com Pix, boleto ou cartão. A liberação é automática.">
       <Card className="mb-4 flex flex-wrap items-center gap-3 p-4">
         <Badge tone={license.state === 'restrito' || license.state === 'carencia' ? 'danger' : license.state === 'teste' ? 'primary' : 'success'}>{license.plan}</Badge>
         <p className="text-sm font-medium">{label}</p>
         {license.expiresAt && <p className="text-xs text-muted">até {license.expiresAt}</p>}
+        {renewal && (
+          <div className="ml-auto flex items-center gap-2">
+            <p className="flex items-center gap-1.5 text-xs text-muted"><RefreshCw className="size-3.5" /> Renovação automática ativa</p>
+            <Button size="sm" variant="outline" disabled={cancelling} onClick={cancelRenewal}>{cancelling && <Loader2 className="animate-spin" />} Cancelar renovação</Button>
+          </div>
+        )}
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -69,12 +93,19 @@ export function SubscribePage() {
           </Card>
         ))}
       </div>
-      <p className="mt-4 flex items-center gap-2 text-xs text-muted"><ShieldCheck className="size-4" /> Pagamento processado pelo Mercado Pago. O IC Chat não guarda dados do seu cartão.</p>
+      <p className="mt-4 flex items-center gap-2 text-xs text-muted"><ShieldCheck className="size-4" /> Pagamento processado pelo Asaas. No cartão e no Pix Automático a renovação é automática, e você pode cancelar quando quiser. O IC Chat não guarda dados do seu cartão.</p>
+      <DocumentDialog
+        open={askDoc !== null}
+        invalid={askDoc?.invalid}
+        busy={busy !== null}
+        onCancel={() => setAskDoc(null)}
+        onSubmit={(doc) => askDoc && pay(askDoc.plan, doc)}
+      />
     </Page>
   )
 }
 
-/** Para onde o Mercado Pago devolve o cliente depois de pagar. */
+/** Para onde o gateway devolve o cliente depois de pagar. */
 export function CheckoutReturnPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
@@ -83,7 +114,7 @@ export function CheckoutReturnPage() {
     status === 'approved'
       ? { icon: <CheckCircle2 className="size-10 text-success" />, title: 'Pagamento aprovado!', text: 'Seu plano foi liberado. Se a tela ainda mostrar "teste", aguarde alguns segundos e atualize.' }
       : status === 'pending' || status === 'in_process'
-        ? { icon: <Clock className="size-10 text-warning" />, title: 'Pagamento em análise', text: 'Assim que o Mercado Pago confirmar (Pix e boleto podem levar alguns minutos), o plano é liberado automaticamente.' }
+        ? { icon: <Clock className="size-10 text-warning" />, title: 'Pagamento em análise', text: 'Assim que o pagamento for confirmado (Pix e boleto podem levar alguns minutos), o plano é liberado automaticamente.' }
         : { icon: <XCircle className="size-10 text-danger" />, title: 'Pagamento não concluído', text: 'Nenhum valor foi cobrado. Você pode tentar de novo quando quiser.' }
   return (
     <Page title="Assinatura" description="Retorno do pagamento">
