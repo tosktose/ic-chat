@@ -7,6 +7,7 @@ import { Field, Input } from '@/components/ui/input'
 import { homeByRole } from '@/components/layout/nav'
 import { useAppState } from '@/lib/app-state'
 import { useAuth } from '@/lib/auth'
+import { CNPJ, LEGAL_NAME } from '@/lib/legal-entity'
 import { toast } from 'sonner'
 
 export function LoginPage() {
@@ -74,7 +75,7 @@ export function LoginPage() {
             })}
           </div>
         </div>
-        <div className="relative flex items-center gap-3 text-white/70"><WhatsAppIcon className="size-5" /><span className="text-xs">© 2026 ItaCondo</span></div>
+        <div className="relative flex items-center gap-3 text-white/70"><WhatsAppIcon className="size-5" /><span className="text-xs">© 2026 {LEGAL_NAME} · CNPJ {CNPJ}</span></div>
       </div>
 
       <div className="app-drag flex flex-1 items-center justify-center p-6">

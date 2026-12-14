@@ -15,7 +15,7 @@ function jsonLd(page: SeoPage, base: string): string {
   const url = base + page.path
   const graph: Record<string, unknown>[] = []
   if (page.path === '/') {
-    graph.push({ '@type': 'Organization', '@id': `${base}/#org`, name: 'ItaCondo', url: `${base}/`, logo: `${base}/favicon.png` })
+    graph.push({ '@type': 'Organization', '@id': `${base}/#org`, name: 'ItaCondo', legalName: 'IC TECNOLOGIA SOLUCOES LTDA', taxID: '70.457.582/0001-15', url: `${base}/`, logo: `${base}/favicon.png` })
     graph.push({ '@type': 'WebSite', '@id': `${base}/#site`, url: `${base}/`, name: 'IC Chat', inLanguage: 'pt-BR', publisher: { '@id': `${base}/#org` } })
     graph.push({
       '@type': 'SoftwareApplication', name: 'IC Chat', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Windows', inLanguage: 'pt-BR',

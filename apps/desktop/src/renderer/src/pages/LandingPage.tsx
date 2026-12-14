@@ -2,6 +2,7 @@ import { ArrowDownToLine, ArrowRight, BarChart3, BellRing, CalendarCheck, Check,
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import logo from '@/assets/logo-transparent.png'
+import { CNPJ, LEGAL_NAME } from '@/lib/legal-entity'
 import { openCookiePreferences } from '@/lib/consent'
 import { useSeo } from '@/lib/seo'
 import { HOME_FAQ, KEYWORD_PAGES, pageByPath } from '@/seo/pages'
@@ -336,7 +337,7 @@ export function LandingPage() {
             </div>
           </nav>
         </div>
-        <p className="mx-auto mt-16 max-w-[1320px] border-t border-[var(--lp-line)] pt-6 text-xs text-[var(--lp-mute)]"><span style={{ fontFamily: 'Inter Variable, sans-serif' }}>©</span> 2026 ItaCondo. Todos os direitos reservados.{contact.support_email && <> · <a href={`mailto:${contact.support_email}`} className="lp-link">{contact.support_email}</a></>}</p>
+        <p className="mx-auto mt-16 max-w-[1320px] border-t border-[var(--lp-line)] pt-6 text-xs text-[var(--lp-mute)]"><span style={{ fontFamily: 'Inter Variable, sans-serif' }}>©</span> 2026 {LEGAL_NAME}. CNPJ {CNPJ}. Todos os direitos reservados.{contact.support_email && <> · <a href={`mailto:${contact.support_email}`} className="lp-link">{contact.support_email}</a></>}</p>
       </footer>
     </main>
   )
