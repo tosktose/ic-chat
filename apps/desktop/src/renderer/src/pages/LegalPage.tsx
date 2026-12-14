@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { Link } from 'react-router'
 import logo from '@/assets/logo-transparent.png'
+import { CNPJ, LEGAL_NAME } from '@/lib/legal-entity'
 import { openCookiePreferences } from '@/lib/consent'
 import { useSeo } from '@/lib/seo'
 import { pageByPath } from '@/seo/pages'
@@ -10,7 +11,7 @@ import { usePublicSettings } from '@/lib/platform'
 type Section = { title: string; body: string[] }
 
 const privacy: Section[] = [
-  { title: '1. Quem somos', body: ['O IC Chat é um serviço de atendimento multicanal e CRM operado pela ItaCondo ("nós"). Para os dados pessoais tratados por meio do site e do aplicativo, atuamos como controlador, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).'] },
+  { title: '1. Quem somos', body: ['O IC Chat é um serviço de atendimento multicanal e CRM operado pela {{EMPRESA}}, inscrita no CNPJ sob o nº {{CNPJ}} ("nós"). Para os dados pessoais tratados por meio do site e do aplicativo, atuamos como controlador, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).'] },
   { title: '2. Dados que coletamos', body: ['Dados de conta: nome da empresa, e-mail e senha (armazenada de forma criptografada pelo provedor de autenticação).', 'Dados de uso do serviço: informações que sua equipe cadastra, como contatos, conversas, oportunidades e agenda. Nesse caso, a sua empresa é a controladora desses dados e nós atuamos como operadores.', 'Dados de indicação: código do afiliado usado no cadastro, empresa indicada e dados de pagamentos da assinatura, para atribuir a indicação e calcular comissões.', 'Dados técnicos: endereço IP, tipo de navegador e registros de acesso, necessários à segurança.', 'Cookies e armazenamento local, conforme a seção 5.'] },
   { title: '3. Para que usamos os dados', body: ['Criar e manter sua conta; prestar o serviço contratado; garantir segurança e prevenir fraudes; cumprir obrigações legais; e, com seu consentimento, medir o uso do site e comunicar novidades.', 'Quando a conta é criada por link de afiliado, registramos a indicação. O afiliado habilitado pode ver o nome da empresa indicada, o plano, o status da assinatura e totais de pagamentos e comissões, sem acesso ao e-mail do responsável.'] },
   { title: '4. Bases legais', body: ['Execução de contrato, cumprimento de obrigação legal, legítimo interesse (segurança) e consentimento (cookies de análise e marketing), conforme o art. 7º da LGPD.'] },
@@ -30,13 +31,13 @@ const terms: Section[] = [
   { title: '5. Uso proibido', body: ['É vedado usar o serviço para spam, fraude, violação de direitos de terceiros ou qualquer atividade ilegal.'] },
   { title: '6. Disponibilidade', body: ['Trabalhamos para manter o serviço disponível, mas não garantimos funcionamento ininterrupto. Manutenções podem ocorrer.'] },
   { title: '7. Cancelamento', body: ['Você pode cancelar a qualquer momento. Podemos suspender contas que violem estes Termos.'] },
-  { title: '8. Foro', body: ['Estes Termos são regidos pela lei brasileira. Fica eleito o foro do domicílio do consumidor ou, não sendo relação de consumo, o foro da sede da ItaCondo.'] }
+  { title: '8. Foro', body: ['Estes Termos são regidos pela lei brasileira. Fica eleito o foro do domicílio do consumidor ou, não sendo relação de consumo, o foro da sede da {{EMPRESA}}.'] }
 ]
 
 export function LegalPage({ kind }: { kind: 'privacidade' | 'termos' }) {
   const contact = usePublicSettings().support_email || 'o e-mail de suporte informado no site'
   const isPrivacy = kind === 'privacidade'
-  const sections = (isPrivacy ? privacy : terms).map((s) => ({ ...s, body: s.body.map((p) => p.replace('{{CONTATO}}', contact)) }))
+  const sections = (isPrivacy ? privacy : terms).map((s) => ({ ...s, body: s.body.map((p) => p.replace('{{CONTATO}}', contact).replace('{{EMPRESA}}', LEGAL_NAME).replace('{{CNPJ}}', CNPJ)) }))
   const seo = pageByPath('/' + kind)!
   useSeo({ title: seo.title, description: seo.description, path: seo.path })
   return (
@@ -57,7 +58,7 @@ export function LegalPage({ kind }: { kind: 'privacidade' | 'termos' }) {
           ))}
         </div>
         {isPrivacy && <button onClick={openCookiePreferences} className="mt-10 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold hover:border-blue-300">Gerenciar preferências de cookies</button>}
-        <p className="mt-12 text-xs text-slate-400">© 2026 ItaCondo</p>
+        <p className="mt-12 text-xs text-slate-400">© 2026 {LEGAL_NAME} · CNPJ {CNPJ}</p>
       </div>
     </main>
   )

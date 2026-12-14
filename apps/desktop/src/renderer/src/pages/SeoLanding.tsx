@@ -1,6 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { Link } from 'react-router'
 import logo from '@/assets/logo-transparent.png'
+import { CNPJ, LEGAL_NAME } from '@/lib/legal-entity'
 import { openCookiePreferences } from '@/lib/consent'
 import { useSeo } from '@/lib/seo'
 import { CTA_LABEL, KEYWORD_PAGES, pageByPath } from '@/seo/pages'
@@ -75,7 +76,7 @@ export function SeoLanding({ path }: { path: string }) {
 
       <footer className="border-t border-slate-200/80 bg-white px-5 py-8 text-[13px] text-slate-600">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2">
-          <span>© 2026 ItaCondo</span>
+          <span>© 2026 {LEGAL_NAME} · CNPJ {CNPJ}</span>
           <Link to="/privacidade" className="hover:text-blue-700">Política de Privacidade</Link>
           <Link to="/termos" className="hover:text-blue-700">Termos de Uso</Link>
           <button onClick={openCookiePreferences} className="hover:text-blue-700">Preferências de cookies</button>
